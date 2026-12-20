@@ -4,7 +4,7 @@ const path = require("node:path"),
   assert = require("node:assert/strict");
 app.setPath(
   "userData",
-  fs.mkdtempSync(path.join(require("node:os").tmpdir(), "jiwa-update-")),
+  fs.mkdtempSync(path.join(require("node:os").tmpdir(), "unidive-update-")),
 );
 setTimeout(() => app.exit(2), 15000).unref();
 app
@@ -15,7 +15,7 @@ app
       width: 920,
       height: 600,
       webPreferences: {
-        preload: path.resolve("app/jiwa-preload.js"),
+        preload: path.resolve("app/unidive-preload.js"),
         sandbox: true,
         contextIsolation: true,
       },
@@ -34,7 +34,7 @@ app
       update: { phase: "idle" },
     };
     const calls = [];
-    ipcMain.handle("jiwa:action", (_, op, data) => {
+    ipcMain.handle("unidive:action", (_, op, data) => {
       calls.push([op, data]);
       if (op === "analytics") d.analyticsEnabled = data;
       if (op === "smartMouse") d.smartMouse = data;
@@ -46,7 +46,7 @@ app
         d.update = { phase: "downloading", percent: 45, version: data };
       return d;
     });
-    await w.loadFile(path.resolve("app/jiwa.html"));
+    await w.loadFile(path.resolve("app/unidive.html"));
     const run = (s) => w.webContents.executeJavaScript(s);
     for (const label of [
       "Check for updates",

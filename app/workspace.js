@@ -261,7 +261,7 @@ async function openSite(site, browser = "chrome") {
       browserURL: url,
     });
   await new Promise((ok, fail) => {
-    const child = spawn(require("./jiwa").chrome(), ["--new-window", url], {
+    const child = spawn(require("./unidive").chrome(), ["--new-window", url], {
       stdio: "ignore",
       detached: true,
       windowsHide: false,

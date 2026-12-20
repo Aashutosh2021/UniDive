@@ -48,21 +48,21 @@ const manifest = require("node:crypto")
   .update(JSON.stringify(inputs))
   .digest("hex")
   .slice(0, 12);
-const root = path.join(cache, "jiwa-reference-" + revision + "-" + manifest);
+const root = path.join(cache, "unidive-reference-" + revision + "-" + manifest);
 function prepare() {
   if (fs.existsSync(root)) return;
   fs.mkdirSync(cache, { recursive: true });
   const dir = fs.mkdtempSync(path.join(cache, "fixture-build-"));
   try {
     let source =
-      process.env.JIWA_REFERENCE_ROOT ||
+      process.env.UNIDIVE_REFERENCE_ROOT ||
       path.resolve(__dirname, "../../opensky-review");
     const git = (...args) =>
       execFileSync("git", ["-C", source, ...args], {
         stdio: "inherit",
         windowsHide: true,
       });
-    if (!fs.existsSync(source) && !process.env.JIWA_REFERENCE_ROOT) {
+    if (!fs.existsSync(source) && !process.env.UNIDIVE_REFERENCE_ROOT) {
       source = path.join(dir, "git");
       fs.mkdirSync(source);
       git("init", "--bare", "--quiet");

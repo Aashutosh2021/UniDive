@@ -12,10 +12,10 @@ require("electron").dialog.showErrorBox = (title, text) => {
   console.error(title, text);
   app.exit(1);
 };
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), "jiwa-mic-test-"));
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), "unidive-mic-test-"));
 app.setPath("userData", dir);
 app.setPath("pictures", dir);
-fs.writeFileSync(path.join(dir, "jiwa-sound.txt"), "off");
+fs.writeFileSync(path.join(dir, "unidive-sound.txt"), "off");
 app.commandLine.appendSwitch("use-fake-device-for-media-stream");
 app.commandLine.appendSwitch("use-fake-ui-for-media-stream");
 app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
@@ -124,7 +124,7 @@ let checkSnap;
 const editorTest = editor && require("./check-editor-task")(dir);
 require("../app/main");
 (async () => {
-  const hub = await until(() => find("jiwa.html"));
+  const hub = await until(() => find("unidive.html"));
   const bar = await until(() => find("bar.html"));
   const js = (s) => hub.webContents.executeJavaScript(s);
   await until(() =>
@@ -322,7 +322,7 @@ require("../app/main");
       },
     ],
   });
-  const saved = fs.readdirSync(path.join(dir, "Jiwa"));
+  const saved = fs.readdirSync(path.join(dir, "UniDive"));
   assert.equal(saved.length, 1);
   assert.ok(saved[0].endsWith(".png"));
   assert.equal(await js("pilot.send('state').then(d => d.taskFile)"), saved[0]);

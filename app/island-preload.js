@@ -1,5 +1,5 @@
 const { contextBridge, ipcRenderer } = require("electron");
-contextBridge.exposeInMainWorld("jiwaIsland", {
+contextBridge.exposeInMainWorld("unidiveIsland", {
   onView: (fn) => ipcRenderer.on("island:view", (_, view) => fn(view)),
   onLevel: (fn) => ipcRenderer.on("island:level", (_, level) => fn(level)),
   onSizes: (fn) => ipcRenderer.on("island:sizes", (_, sizes) => fn(sizes)),

@@ -18,4 +18,4 @@ npm test
 
 ## License & Attribution
 
-Released under the [MIT License](LICENSE). Built using OpenSky / Jiwa as a reference base.
+Released under the [MIT License](LICENSE). Built using OpenSky as a reference base.

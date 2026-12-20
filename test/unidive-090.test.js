@@ -276,7 +276,7 @@ test("remeasuring earlier windows detects a resize and rolls back the entire lay
   assert.equal(restored, 2);
 });
 function temp(t) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "jiwa-test-"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "unidive-test-"));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   return dir;
 }
@@ -329,8 +329,8 @@ test("corrections override remembered values and explicit browser names win", as
   const reload = setup(t),
     st = reload();
   await st.command(st.parse("remember that my project is Jeeva"));
-  await st.command(st.parse("actually my project is Jiwa"));
-  assert.equal(await reload().command(st.parse("what is my project?")), "Jiwa");
+  await st.command(st.parse("actually my project is UniDive"));
+  assert.equal(await reload().command(st.parse("what is my project?")), "UniDive");
   await st.command(st.parse("remember my preferred browser is Edge"));
   assert.equal(st.foreground("open six browser windows").browser, "edge");
   assert.equal(st.foreground("open six brave windows").browser, "brave");
@@ -349,7 +349,7 @@ test("without a secure keyring personal state remains in memory", async (t) => {
     storage: { isEncryptionAvailable: () => false },
     timer: false,
   });
-  await st.command({ op: "remember", name: "project", text: "Jiwa" });
+  await st.command({ op: "remember", name: "project", text: "UniDive" });
   assert.deepEqual(fs.readdirSync(directory), []);
 });
 const response = (url) =>

@@ -204,12 +204,12 @@ function paint(d) {
       matters: "Sensitive actions",
     }[d.review] || "Settings");
   $("hands").hidden = d.review !== "never";
-  // Hey Jiwa and local dictation use Windows speech; the Freefall test needs
+  // Hey UniDive and local dictation use Windows speech; the Freefall test needs
   // the developer's Python environment.
   for (const el of all("[data-windows]")) el.hidden = d.windows === false;
   $("demo").hidden = !d.lab;
   if (typeof d.sound === "boolean") $("sound").checked = d.sound;
-  // With a live voice model, Hey Jiwa should start the AI by default.
+  // With a live voice model, Hey UniDive should start the AI by default.
   if (
     !modeChosen &&
     d.direct &&

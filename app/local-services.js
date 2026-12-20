@@ -100,7 +100,7 @@ async function ready(name, request = fetch, signal) {
     // Never look for another speech server when this installation is damaged.
     if (packaged.incomplete)
       throw new WhisperUnavailable(
-        "Local Whisper is unavailable in this Jiwa installation. You can type, or choose direct ChatGPT audio in Voice if your model supports it.",
+        "Local Whisper is unavailable in this UniDive installation. You can type, or choose direct ChatGPT audio in Voice if your model supports it.",
       );
     const url = await packaged.start().catch(() => {
       throw new WhisperUnavailable(

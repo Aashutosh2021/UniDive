@@ -158,7 +158,7 @@ test("the journal keeps recent, distinct entries", () => {
   t = 30000;
   assert.equal(
     journal.describe(),
-    "Done by Jiwa earlier:\n- Opened chrome (25 s ago)\n- Opened notepad (25 s ago)",
+    "Done by UniDive earlier:\n- Opened chrome (25 s ago)\n- Opened notepad (25 s ago)",
   );
   journal.add("a");
   journal.add("b");

@@ -47,7 +47,7 @@ function entries({ tr, busy, listening, fix, keys, updates, settings }) {
 class Presence {
   constructor({ state, choose, open, tr }) {
     Object.assign(this, { state, choose, open, tr });
-    this.tip = "Jiwa";
+    this.tip = "UniDive";
     ipcMain.on("menu:size", (event, height) => {
       if (event.sender !== this.menu?.webContents) return;
       if (Number.isFinite(height)) this.place(Math.ceil(height));
@@ -86,7 +86,7 @@ class Presence {
   }
   createTray() {
     const image = nativeImage
-      .createFromPath(path.join(__dirname, "../assets/jiwa.png"))
+      .createFromPath(path.join(__dirname, "../assets/unidive.png"))
       .resize({ width: 18, height: 18 });
     this.tray = new Tray(image);
     this.tray.setToolTip(this.tip);

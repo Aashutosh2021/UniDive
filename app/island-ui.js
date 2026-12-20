@@ -12,12 +12,12 @@ const markWidth = { wave: 20, dots: 18, check: 12, mute: 14 };
 // The right side, in points: its edges and ×, then the mark and its gap.
 const CLOSE = 6 + 18 + 7;
 const GAP = 6;
-window.jiwaIsland.onSizes((next) => {
+window.unidiveIsland.onSizes((next) => {
   sizes = next;
   for (const [name, value] of Object.entries(next))
     document.documentElement.style.setProperty("--" + name, value + "px");
 });
-// The left side holds Jiwa's mark and the word: as wide as the word needs,
+// The left side holds UniDive's mark and the word: as wide as the word needs,
 // within the room the window has. The row under the notch wants a bit more.
 function leftWidth(text, tall) {
   const measure = $("measure");
@@ -26,12 +26,12 @@ function leftWidth(text, tall) {
   const width = 12 + 14 + 6 + words + 12;
   return Math.min(sizes["left-max"] || 150, Math.max(tall ? 112 : 92, width));
 }
-window.jiwaIsland.onView((view) => {
+window.unidiveIsland.onView((view) => {
   if (!view) {
     shown = false;
     island.className = "closed";
     wave.stop();
-    window.jiwaIsland.mouse(false);
+    window.unidiveIsland.mouse(false);
     return;
   }
   const changed = shown && label.textContent !== view.label;
@@ -68,11 +68,11 @@ window.jiwaIsland.onView((view) => {
     }),
   );
 });
-window.jiwaIsland.onLevel((level) => wave.set(level));
-island.onmouseenter = () => shown && window.jiwaIsland.mouse(true);
-island.onmouseleave = () => window.jiwaIsland.mouse(false);
+window.unidiveIsland.onLevel((level) => wave.set(level));
+island.onmouseenter = () => shown && window.unidiveIsland.mouse(true);
+island.onmouseleave = () => window.unidiveIsland.mouse(false);
 $("close").onclick = (e) => {
   e.stopPropagation();
-  window.jiwaIsland.close();
+  window.unidiveIsland.close();
 };
-island.onclick = () => shown && window.jiwaIsland.open();
+island.onclick = () => shown && window.unidiveIsland.open();

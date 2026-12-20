@@ -1,5 +1,5 @@
 // What is open on this computer right now: each window's app and title, front
-// first. Jiwa uses it to switch to an app or site that is already open
+// first. UniDive uses it to switch to an app or site that is already open
 // instead of opening a second copy, and tells the model about it. Window
 // titles can include private text, so they leave this computer only when
 // sharing control names is on.
@@ -16,7 +16,7 @@ const titled = {
   teams: /teams/i,
 };
 const hosts = new Set(["applicationframehost.exe", "explorer.exe"]);
-// Sites Jiwa opens, by the words their tab titles end with.
+// Sites UniDive opens, by the words their tab titles end with.
 const sites = {
   "www.youtube.com": / - youtube$|^youtube$/i,
   "www.google.com": / - google search$|^google$/i,
@@ -196,7 +196,7 @@ function windowsBackend(self) {
 }
 
 // macOS: names of apps with windows and their titles, from System Events.
-// Jiwa already needs Accessibility, which this uses.
+// UniDive already needs Accessibility, which this uses.
 function macBackend(self) {
   const run = require("node:util").promisify(
     require("node:child_process").execFile,

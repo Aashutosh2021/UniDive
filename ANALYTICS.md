@@ -1,6 +1,6 @@
-# Jiwa desktop measurement
+# UniDive desktop measurement
 
-Jiwa uses a GA4 Web stream with a Google tag in a dedicated Electron session. The static page at `https://jiwa.invalid/` is served in memory. It is not a public site. Page views and advertising features are disabled in the tag configuration. Keep Enhanced Measurement off for this stream. The GitHub repository page does not run the tag.
+UniDive uses a GA4 Web stream with a Google tag in a dedicated Electron session. The static page at `https://unidive.invalid/` is served in memory. It is not a public site. Page views and advertising features are disabled in the tag configuration. Keep Enhanced Measurement off for this stream. The GitHub repository page does not run the tag.
 
 ## Reading reports
 

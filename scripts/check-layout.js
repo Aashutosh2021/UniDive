@@ -9,7 +9,7 @@ const { Layouts, layoutArea } = require("../app/layout");
 const { layoutWindow } = require("../app/window-control");
 const { desktopRequest } = require("../app/desktop-voice");
 const own = new Map();
-app.setPath("userData", mkdtempSync(join(tmpdir(), "jiwa-layout-")));
+app.setPath("userData", mkdtempSync(join(tmpdir(), "unidive-layout-")));
 require("../app/controls/front").windows = () => (handle) =>
   own.get(handle)?.identity || null;
 app
@@ -24,7 +24,7 @@ app
       "winword.exe",
     ].entries()) {
       const w = new BrowserWindow({
-        title: "Jiwa layout test " + (i + 1),
+        title: "UniDive layout test " + (i + 1),
         width: 380,
         height: 290,
         x: 30 + 40 * i,
@@ -88,7 +88,7 @@ app
     );
     await run("undo layout");
     console.log("Isolated Win32 layout check passed");
-    // Use a separate observer so these test windows are external to Jiwa.
+    // Use a separate observer so these test windows are external to UniDive.
     // The native enumerator receives only this test process's live handles.
     const { stdout } = await require("node:util").promisify(
       require("node:child_process").execFile,

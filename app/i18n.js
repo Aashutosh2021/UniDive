@@ -465,8 +465,8 @@ const korean = {
   "Slower. You approve each step.": "더 느립니다. 단계마다 승인합니다.",
   "Hands-free": "핸즈프리",
   "Clicks and typing": "클릭과 입력",
-  "Jiwa never asks. Everything you request runs automatically, and it fixes its own mistakes.":
-    "Jiwa는 묻지 않습니다. 요청한 모든 작업을 자동으로 실행하고 실수도 스스로 고칩니다.",
+  "UniDive never asks. Everything you request runs automatically, and it fixes its own mistakes.":
+    "UniDive는 묻지 않습니다. 요청한 모든 작업을 자동으로 실행하고 실수도 스스로 고칩니다.",
   "A wrong click could send, buy or delete something. Stop still works at any time.":
     "잘못 클릭하면 전송, 구매 또는 삭제될 수 있습니다. 언제든지 중지할 수 있습니다.",
   "You can always say or press Stop.":
@@ -608,8 +608,8 @@ const korean = {
   "Scroll to the end first": "먼저 끝까지 스크롤하세요",
   "Starting voice…": "음성 인식 시작 중…",
 
-  "Local Whisper is unavailable in this Jiwa installation. You can type, or choose direct ChatGPT audio in Voice if your model supports it.":
-    "이 Jiwa 설치에서는 로컬 Whisper를 사용할 수 없습니다. 텍스트를 입력하거나 모델이 지원하는 경우 음성에서 ChatGPT 직접 오디오를 선택하세요.",
+  "Local Whisper is unavailable in this UniDive installation. You can type, or choose direct ChatGPT audio in Voice if your model supports it.":
+    "이 UniDive 설치에서는 로컬 Whisper를 사용할 수 없습니다. 텍스트를 입력하거나 모델이 지원하는 경우 음성에서 ChatGPT 직접 오디오를 선택하세요.",
   "Voice couldn’t start. Try again, or reopen Opensky. You can still type.":
     "음성 인식을 시작하지 못했습니다. 다시 시도하거나 Opensky를 다시 여세요. 텍스트 입력은 계속 사용할 수 있습니다.",
   "Voice stopped unexpectedly. Try again.":
@@ -1177,8 +1177,8 @@ const simplifiedChinese = {
   "Slower. You approve each step.": "较慢。每一步都由你批准。",
   "Hands-free": "免手动操作",
   "Clicks and typing": "点按和输入操作",
-  "Jiwa never asks. Everything you request runs automatically, and it fixes its own mistakes.":
-    "Jiwa 不会请求确认。你要求的所有操作都会自动执行，出错时也会自行纠正。",
+  "UniDive never asks. Everything you request runs automatically, and it fixes its own mistakes.":
+    "UniDive 不会请求确认。你要求的所有操作都会自动执行，出错时也会自行纠正。",
   "A wrong click could send, buy or delete something. Stop still works at any time.":
     "误点可能会发送、购买或删除内容。你仍可随时停止。",
   "You can always say or press Stop.": "你随时可以说“停止”或按停止。",
@@ -1314,8 +1314,8 @@ const simplifiedChinese = {
   "Scroll to the end first": "请先滚动到末尾",
   "Starting voice…": "正在启动语音识别…",
 
-  "Local Whisper is unavailable in this Jiwa installation. You can type, or choose direct ChatGPT audio in Voice if your model supports it.":
-    "此 Jiwa 安装版本无法使用本地 Whisper。你可以输入文字，或在模型支持时在语音设置中选择直接向 ChatGPT 发送音频。",
+  "Local Whisper is unavailable in this UniDive installation. You can type, or choose direct ChatGPT audio in Voice if your model supports it.":
+    "此 UniDive 安装版本无法使用本地 Whisper。你可以输入文字，或在模型支持时在语音设置中选择直接向 ChatGPT 发送音频。",
   "Voice couldn’t start. Try again, or reopen Opensky. You can still type.":
     "无法启动语音识别。请重试或重新打开 Opensky。仍可输入文字。",
   "Voice stopped unexpectedly. Try again.": "语音识别意外停止。请重试。",
@@ -1939,8 +1939,8 @@ const traditionalChinese = {
   "Slower. You approve each step.": "較慢。每一步都由你核准。",
   "Hands-free": "免手動操作",
   "Clicks and typing": "點按和輸入操作",
-  "Jiwa never asks. Everything you request runs automatically, and it fixes its own mistakes.":
-    "Jiwa 不會請你確認。你要求的所有操作都會自動執行，出錯時也會自行修正。",
+  "UniDive never asks. Everything you request runs automatically, and it fixes its own mistakes.":
+    "UniDive 不會請你確認。你要求的所有操作都會自動執行，出錯時也會自行修正。",
   "A wrong click could send, buy or delete something. Stop still works at any time.":
     "誤按可能會傳送、購買或刪除內容。你仍可隨時停止。",
   "You can always say or press Stop.": "你隨時可以說「停止」或按停止。",
@@ -2077,8 +2077,8 @@ const traditionalChinese = {
   "Scroll to the end first": "請先捲動到最後",
   "Starting voice…": "正在啟動語音辨識…",
 
-  "Local Whisper is unavailable in this Jiwa installation. You can type, or choose direct ChatGPT audio in Voice if your model supports it.":
-    "此 Jiwa 安裝版本無法使用本機 Whisper。你可以輸入文字，或在模型支援時在語音設定中選擇直接向 ChatGPT 傳送音訊。",
+  "Local Whisper is unavailable in this UniDive installation. You can type, or choose direct ChatGPT audio in Voice if your model supports it.":
+    "此 UniDive 安裝版本無法使用本機 Whisper。你可以輸入文字，或在模型支援時在語音設定中選擇直接向 ChatGPT 傳送音訊。",
   "Voice couldn’t start. Try again, or reopen Opensky. You can still type.":
     "無法啟動語音辨識。請再試一次或重新開啟 Opensky。仍可輸入文字。",
   "Voice stopped unexpectedly. Try again.": "語音辨識意外停止。請再試一次。",

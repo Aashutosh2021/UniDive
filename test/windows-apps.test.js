@@ -9,7 +9,7 @@ const { hostedConsole, checkOpened } = require("../app/open-check");
 test("exact spoken Windows app names and aliases resolve without OS search", () => {
   for (const [text, name] of [
     ["mere system mein command prompt khol de", "cmd"],
-    ["Jiwa, mere PC pe C M D open karo", "cmd"],
+    ["UniDive, mere PC pe C M D open karo", "cmd"],
     ["कमांड प्रॉम्प्ट खोल दो।", "cmd"],
     ["मेरे सिस्टम में पेंट खोल दो", "paint"],
     ["MS Paint ko open kar de", "paint"],

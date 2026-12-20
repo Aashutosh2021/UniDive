@@ -12,7 +12,7 @@
     "pretest": "node scripts/reference-data.js",
     "precheck": "node scripts/reference-data.js",
     "test": "node --test",
-    "pack": "electron-builder --dir --config.appId=app.jiwa.desktop.dev --publish never",
+    "pack": "electron-builder --dir --config.appId=app.unidive.desktop.dev --publish never",
     "dist": "electron-builder --publish never",
     "servers": "node scripts/whisper.js && node scripts/llama.js",
     "whisper": "node scripts/whisper.js",
@@ -63,7 +63,7 @@
         "\\.(pak|bin|dat|car|asar|icns)$"
       ],
       "extendInfo": {
-        "NSMicrophoneUsageDescription": "Jiwa listens while voice control is active."
+        "NSMicrophoneUsageDescription": "UniDive listens while voice control is active."
       },
       "files": [
         "app/**",

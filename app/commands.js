@@ -1,5 +1,5 @@
 const { quickCommand } = require("./languages");
-const { splitCommand } = require("./jiwa-commands");
+const { splitCommand } = require("./unidive-commands");
 const { shortcut } = require("./shortcuts");
 const { tabCommand, validateTab } = require("./browser-tabs");
 const { windowsApps, isWindowsApp } = require("./windows-apps");
@@ -234,7 +234,7 @@ function windowsLaunch(text) {
   return text;
 }
 function local(input, language, platform = process.platform) {
-  input = require("./jiwa-commands").translateCommand(input, platform);
+  input = require("./unidive-commands").translateCommand(input, platform);
   const typed = /^type ([\s\S]+)$/i.exec(input.trimStart());
   if (typed && typed[1].trim()) return { action: "type", text: typed[1] };
   const label = /^label ([\s\S]+)$/i.exec(input.trim());
@@ -351,7 +351,7 @@ function correctedLaunch(input, language, platform = process.platform) {
     : input;
 }
 function declinedAction(input) {
-  const words = spoken(input).replace(/^(?:jiwa|bhai|please)[, ]+/, "");
+  const words = spoken(input).replace(/^(?:unidive|bhai|please)[, ]+/, "");
   if (/^(?:type|likho|लिखो|write|dictate)\s/i.test(words)) return false;
   // Inspect the whole request before splitting. Quoted dictation is data.
   const clauses = words.split(
@@ -514,7 +514,7 @@ const tool = {
               type: "string",
               enum: effects,
               description:
-                "What this step itself causes. pay: buys, books or orders. delete: removes anything. send: sends, posts, publishes or shares. move: moves or renames files. run: runs a command. agree: accepts terms, installs or grants access. Otherwise none. Jiwa handles any approval itself; never ask the user.",
+                "What this step itself causes. pay: buys, books or orders. delete: removes anything. send: sends, posts, publishes or shares. move: moves or renames files. run: runs a command. agree: accepts terms, installs or grants access. Otherwise none. UniDive handles any approval itself; never ask the user.",
             },
           },
         },

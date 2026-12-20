@@ -157,14 +157,14 @@ test("published prototype styles match the original color, size and corner budge
       );
 });
 
-// Jiwa has its own dashboard, floating bar and review styles. Track the
+// UniDive has its own dashboard, floating bar and review styles. Track the
 // existing counts separately from the archived prototype. New files get zero.
-test("Jiwa styles gain no raw colors, text sizes or corners", () => {
+test("UniDive styles gain no raw colors, text sizes or corners", () => {
   const allowed = {
     "bar.css": 3,
     "brand.css": 29,
     "island.css": 19,
-    "jiwa.css": 63,
+    "unidive.css": 63,
     "overlay.html": 3,
     "pulse.css": 22,
     "controls/review.css": 25,

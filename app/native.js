@@ -74,7 +74,7 @@ function quartz() {
   const idle = lib.func(
     "double CGEventSourceSecondsSinceLastEventType(int, uint32_t)",
   );
-  // State 1 is the keyboard itself, so keys Jiwa sends never count here.
+  // State 1 is the keyboard itself, so keys UniDive sends never count here.
   const keyState = lib.func("bool CGEventSourceKeyState(int, uint16_t)");
   const buttonState = lib.func("bool CGEventSourceButtonState(int, uint32_t)");
   const pressCount = lib.func(

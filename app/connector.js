@@ -33,7 +33,7 @@ const builds = {
 };
 const exe = process.platform === "win32" ? ".exe" : "";
 const program = "codex" + exe;
-// Codex runs every tool call, Jiwa's desktop function included, through
+// Codex runs every tool call, UniDive's desktop function included, through
 // this helper. It must sit next to the program, or no tool call works.
 const host = "codex-code-mode-host" + exe;
 let folder = "";

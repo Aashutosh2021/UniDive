@@ -72,7 +72,7 @@ test("close chords never enable arbitrary function keys", () => {
   assert.throws(() => validate([{ action: "press", text: "alt+f4" }]));
 });
 function strip() {
-  return ["Inbox", "Jiwa", "Inbox", "Docs"].map((name, id) => ({
+  return ["Inbox", "UniDive", "Inbox", "Docs"].map((name, id) => ({
     name,
     id: String(id),
     selected: id === 1,
@@ -83,7 +83,7 @@ function strip() {
 test("only unique titles and valid ranges can close tabs", () => {
   const tabs = strip();
   const ids = (q) => targets(tabs, q).map((t) => t.id);
-  assert.deepEqual(ids("title:jiwa"), ["1"]);
+  assert.deepEqual(ids("title:unidive"), ["1"]);
   assert.deepEqual(ids("index:2"), ["1"]);
   assert.deepEqual(ids("others"), ["2", "3", "0"]);
   assert.deepEqual(ids("count:2"), ["1", "2"]);

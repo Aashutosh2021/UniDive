@@ -6,7 +6,7 @@ const path = require("node:path");
 const os = require("node:os");
 const assert = require("node:assert/strict");
 const { Studio } = require("../app/studio");
-const root = fs.mkdtempSync(path.join(os.tmpdir(), "jiwa-dashboard-test-"));
+const root = fs.mkdtempSync(path.join(os.tmpdir(), "unidive-dashboard-test-"));
 app.setPath("userData", root);
 app.disableHardwareAcceleration();
 app
@@ -39,7 +39,7 @@ app
         ),
     });
     const actions = [];
-    ipcMain.handle("jiwa:action", async (e, op, data) => {
+    ipcMain.handle("unidive:action", async (e, op, data) => {
       if (op === "studio") await studio.command(data);
       else if (op !== "state") actions.push({ op, data });
       return {
@@ -56,7 +56,7 @@ app
       height: 600,
       show: false,
       webPreferences: {
-        preload: path.join(__dirname, "../app/jiwa-preload.js"),
+        preload: path.join(__dirname, "../app/unidive-preload.js"),
         sandbox: true,
         contextIsolation: true,
         nodeIntegration: false,
@@ -65,7 +65,7 @@ app
     });
     w.removeMenu();
     const run = (s) => w.webContents.executeJavaScript(s);
-    await w.loadFile(path.join(__dirname, "../app/jiwa.html"));
+    await w.loadFile(path.join(__dirname, "../app/unidive.html"));
     const check = async (s) => {
       for (let n = 0; n < 50; n++) {
         if (await run(s)) return;
@@ -87,7 +87,7 @@ app
     if (process.argv.includes("--capture")) {
       await new Promise((resolve) => setTimeout(resolve, 350));
       fs.writeFileSync(
-        path.resolve(__dirname, "../../jiwa-tasks-preview.png"),
+        path.resolve(__dirname, "../../unidive-tasks-preview.png"),
         (await w.webContents.capturePage()).toPNG(),
       );
     }
@@ -101,7 +101,7 @@ app
     );
     await check("!!document.querySelector('#jobList [data-job]')");
     await Promise.all([...studio.active.values()].map((job) => job.settled));
-    w.webContents.send("jiwa:event", {
+    w.webContents.send("unidive:event", {
       kind: "sync",
       studio: studio.snapshot(),
       wake: "off",

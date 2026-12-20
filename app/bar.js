@@ -18,7 +18,7 @@ let prefs,
   hint = "",
   over = false,
   voice = false,
-  // One tap on Space mutes Jiwa while it listens.
+  // One tap on Space mutes UniDive while it listens.
   muted = false,
   audioReady = false,
   busy = false,

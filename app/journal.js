@@ -1,7 +1,7 @@
-// What Jiwa itself did recently: apps it opened or switched to, sites it
+// What UniDive itself did recently: apps it opened or switched to, sites it
 // opened, windows it closed. The model reads it with each screenshot, so it
 // knows what is already open even after a new session starts. It stays in
-// memory and is gone when Jiwa quits.
+// memory and is gone when UniDive quits.
 class Journal {
   constructor({ now = () => Date.now(), max = 12, keep = 30 * 60000 } = {}) {
     this.now = now;
@@ -36,7 +36,7 @@ class Journal {
       const ago = s < 60 ? s + " s ago" : Math.round(s / 60) + " min ago";
       return `- ${e.what} (${ago})`;
     });
-    return lines.length ? "Done by Jiwa earlier:\n" + lines.join("\n") : "";
+    return lines.length ? "Done by UniDive earlier:\n" + lines.join("\n") : "";
   }
 }
 module.exports = { Journal };

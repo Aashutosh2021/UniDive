@@ -124,7 +124,7 @@ test("a damaged installation says so and asks no other speech server", async () 
   try {
     await assert.rejects(
       ready("whisper", async () => assert.fail("Contacted another server")),
-      /Local Whisper is unavailable in this Jiwa installation/,
+      /Local Whisper is unavailable in this UniDive installation/,
     );
     assert.equal(launched.length, 0);
   } finally {

@@ -19,7 +19,7 @@ module.exports = (dir) => {
   const filename = path.basename(dir) + "-Test.txt";
   const file = path.join(dir, filename);
   const profile = path.join(dir, "CodeTest");
-  const text = "Jiwa Task 42";
+  const text = "UniDive Task 42";
   fs.writeFileSync(file, "");
   fs.mkdirSync(path.join(profile, "User"), { recursive: true });
   fs.writeFileSync(
@@ -97,7 +97,7 @@ module.exports = (dir) => {
     for (let i = 0; i < 100 && !ownsFocus(); i++) await wait(100);
     assert.ok(ownsFocus(), "Test editor must have focus");
     try {
-      assert.match(client.turn?.remaining || "", /Jiwa Task 42/);
+      assert.match(client.turn?.remaining || "", /UniDive Task 42/);
       await client.receive({ done: true });
       await wait(1000);
       await call("write", [{ action: "type", text }]);

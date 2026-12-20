@@ -122,12 +122,12 @@ const {
 const { checkOpened, knownWindow, matchesApp } = require("./open-check");
 const { Desktop } = require("./desktop-state");
 const { Journal } = require("./journal");
-// Jiwa's own windows are never in the list.
+// UniDive's own windows are never in the list.
 const ownNames = () =>
   [
     process.execPath && path.basename(process.execPath),
     app.getName?.(),
-    "app.jiwa.desktop",
+    "app.unidive.desktop",
   ].filter(Boolean);
 let openWindows;
 const desktop = () =>
@@ -214,7 +214,7 @@ const { language, translate } = require("./i18n");
 let locale = "en";
 const tr = (text, values) =>
   translate(locale, text, values).replaceAll("Opensky", "UniDive");
-const jiwa = require("./jiwa");
+const unidive = require("./unidive");
 let hub;
 let visibility;
 const provider = () =>
@@ -299,7 +299,7 @@ let bar,
   captureQueue = [],
   voice = false,
   awaitingMic = false,
-  // When the microphone was muted, or 0. Muted, nothing said leaves Jiwa.
+  // When the microphone was muted, or 0. Muted, nothing said leaves UniDive.
   muted = 0,
   busy = false,
   epoch = 0,
@@ -324,7 +324,7 @@ function packagedWhisper() {
   if (linux || process.env.OPENSKY_WHISPER_PORT) return;
   const server = new WhisperServer(packagedPrograms("whisper"));
   server.incomplete = !server.available();
-  // Jiwa's small installers intentionally omit the optional voice pack.
+  // UniDive's small installers intentionally omit the optional voice pack.
   // Keep a damaged pack isolated from external services, but never advertise
   // it as ready. Preserve an explicit local-only choice even when unavailable.
   if (server.incomplete) {
@@ -376,7 +376,7 @@ const ui = (name, data) => {
               "Action unconfirmed · Check the floating bar",
           reply: "Response received",
           notice: island?.available
-            ? "Check Jiwa at the top of the screen"
+            ? "Check UniDive at the top of the screen"
             : "Check the floating bar",
           missed: "Try again",
           paused: "Paused for review",
@@ -398,7 +398,7 @@ const status = (text) => {
   doingNow = text;
   ui("status", text);
 };
-// One tap on Space mutes Jiwa while it listens, and another unmutes it. The
+// One tap on Space mutes UniDive while it listens, and another unmutes it. The
 // microphone stays open, so unmuting is instant, but what it hears goes
 // nowhere: not to the AI, the question's answer or the island's voice.
 function setMuted(on) {
@@ -408,8 +408,8 @@ function setMuted(on) {
   ui("muted", on);
   haptic();
 }
-// Jiwa's own key presses reach the same keyboard state as the person's. A
-// Space that Jiwa sends (to pause a video, say) mustn't mute or stop it.
+// UniDive's own key presses reach the same keyboard state as the person's. A
+// Space that UniDive sends (to pause a video, say) mustn't mute or stop it.
 let ownKeysUntil = 0;
 async function ownKeys(send) {
   ownKeysUntil = Infinity;
@@ -425,7 +425,7 @@ function stepNote(text) {
   hub?.notify("step", text);
   island?.ui("status", text);
 }
-// On a MacBook with a notch Jiwa listens and works from the island, and the
+// On a MacBook with a notch UniDive listens and works from the island, and the
 // floating bar opens only when asked for by name: its shortcut or Floating
 // controls. Other Macs and Windows keep the bar.
 function islandReady() {
@@ -439,7 +439,7 @@ function islandListens() {
 function stepAside() {
   if (!bar.isDestroyed() && bar.isVisible() && !bar.isFocused()) bar.hide();
 }
-// The app in front keeps the keyboard while Jiwa listens from the island.
+// The app in front keeps the keyboard while UniDive listens from the island.
 function listenOnIsland() {
   stepAside();
   previous = driver.active?.();
@@ -596,7 +596,7 @@ const guard = new Guard({
     const spoken = await canHearAnswer(proposal.signal);
     const display = shared();
     // With a notch the question drops from the island, unless the bar is up,
-    // or was put aside for a picture and comes back for the question, or Jiwa
+    // or was put aside for a picture and comes back for the question, or UniDive
     // works on another display.
     const notch =
       island?.available &&
@@ -648,7 +648,7 @@ const guard = new Guard({
   reviewMode,
   patchMatches: comparePatch,
 });
-// Jiwa is hands-free unless someone chose to review actions in Settings.
+// UniDive is hands-free unless someone chose to review actions in Settings.
 function reviewMode() {
   return config.reviewMode || "never";
 }
@@ -766,8 +766,8 @@ updates.downloaded = () => metrics.send("update_downloaded");
 updates.announce = (version) => {
   if (!Notification.isSupported()) return;
   const notice = new Notification({
-    title: "Jiwa " + version + " is available",
-    body: "Open Jiwa to review the update.",
+    title: "UniDive " + version + " is available",
+    body: "Open UniDive to review the update.",
   });
   notice.on("click", () => hub?.show());
   notice.show();
@@ -1361,7 +1361,7 @@ function stop(message = "") {
   voice = busy = false;
   awaitingMic = false;
   muted = 0;
-  // The dashboard plays the closing chime and listens for Hey Jiwa again.
+  // The dashboard plays the closing chime and listens for Hey UniDive again.
   if (listened) {
     hub?.notify("ended", "Voice session ended");
     haptic();
@@ -1595,7 +1595,7 @@ function mark(s) {
 async function openProgram(name) {
   if (process.platform === "win32" && name === "chrome") {
     await new Promise((ok, fail) => {
-      const child = require("node:child_process").spawn(jiwa.chrome(), [], {
+      const child = require("node:child_process").spawn(unidive.chrome(), [], {
         detached: true,
         stdio: "ignore",
       });
@@ -2399,7 +2399,7 @@ async function execute(steps, localOnly, resolveStep, expectedWindow) {
         let directory;
         if (s.text === "choose") {
           const picked = await dialog.showOpenDialog({
-            title: "Where should Jiwa save the screenshot?",
+            title: "Where should UniDive save the screenshot?",
             properties: ["openDirectory", "createDirectory"],
           });
           if (picked.canceled || !picked.filePaths[0])
@@ -2410,7 +2410,7 @@ async function execute(steps, localOnly, resolveStep, expectedWindow) {
         const file = await taskFiles.save(image, s.text, signal, directory);
         result =
           "Screenshot saved in " +
-          (directory ? "chosen folder" : s.text || "Pictures/Jiwa") +
+          (directory ? "chosen folder" : s.text || "Pictures/UniDive") +
           ": " +
           file;
         stepNote(result);
@@ -2425,7 +2425,7 @@ async function execute(steps, localOnly, resolveStep, expectedWindow) {
           s.text,
           async () => {
             const picked = await dialog.showOpenDialog({
-              title: "Choose a file for Jiwa",
+              title: "Choose a file for UniDive",
               properties: ["openFile"],
             });
             return picked.canceled ? null : picked.filePaths[0];
@@ -2457,7 +2457,7 @@ async function execute(steps, localOnly, resolveStep, expectedWindow) {
         if (reviewMode() !== "never") {
           const { response } = await dialog.showMessageBox({
             type: "question",
-            title: "Jiwa",
+            title: "UniDive",
             message: "Attach this file to the current browser page?",
             detail:
               file +
@@ -2541,7 +2541,7 @@ async function execute(steps, localOnly, resolveStep, expectedWindow) {
           if (!localOnly)
             result = [
               result,
-              `${s.text} was already open, so Jiwa switched to it instead of opening another.`,
+              `${s.text} was already open, so UniDive switched to it instead of opening another.`,
             ]
               .filter(Boolean)
               .join(" ");
@@ -3159,7 +3159,7 @@ function connect(voiceSession = false) {
       languageInstructions(config.language),
       !linux &&
         Client === Gemini &&
-        "For a new browser tab, minimizing all windows, arranging apps or websites, swapping sides or undoing a layout, call desktop once with a wait step. Jiwa handles these requests from the user's transcript. For multi-step work check one result before acting on the next. Do not announce success before the desktop result. If the result is uncertain, say so and never repeat an uncertain click.",
+        "For a new browser tab, minimizing all windows, arranging apps or websites, swapping sides or undoing a layout, call desktop once with a wait step. UniDive handles these requests from the user's transcript. For multi-step work check one result before acting on the next. Do not announce success before the desktop result. If the result is uncertain, say so and never repeat an uncertain click.",
       reviewMode() === "never" && handsFree,
       multiScreenNote(),
       gridNote(
@@ -3386,7 +3386,7 @@ ipcMain.on("audio", (event, bytes) => {
   }
   if (muted) {
     // A second of silence lets the AI end a turn cut off mid-word. After
-    // that nothing is sent until Jiwa is unmuted.
+    // that nothing is sent until UniDive is unmuted.
     if (!reviewing() && performance.now() - muted < 1000)
       live?.audio(new Uint8Array(bytes?.byteLength || 0));
     return;
@@ -3752,7 +3752,7 @@ async function continueChain(text, after, id) {
   return run(text, after);
 }
 function queueFollowUp(input) {
-  const later = jiwa.followUp.exec(input.trim());
+  const later = unidive.followUp.exec(input.trim());
   if (
     !later ||
     (!busy && !chainTimer) ||
@@ -3776,7 +3776,7 @@ function directOpen(text) {
       task.steps[0]?.kind === "local" &&
       task.steps[0].step?.action === "open"
     );
-  return local(jiwa.splitCommand(text)[0], config.language)?.action === "open";
+  return local(unidive.splitCommand(text)[0], config.language)?.action === "open";
 }
 async function run(input, after) {
   if (process.platform === "win32") refreshApplications();
@@ -3796,7 +3796,7 @@ async function run(input, after) {
   let desktopIntent = !isWorkflow(input) && desktopRequest(input);
   if (!desktopIntent && !isWorkflow(input)) {
     input = correctedLaunch(input, config.language);
-    const [head, rest] = jiwa.splitCommand(input);
+    const [head, rest] = unidive.splitCommand(input);
     const firstTask = rest && desktopRequest(head);
     if (rest && (firstTask || local(head, config.language))) {
       desktopIntent = firstTask;
@@ -3813,7 +3813,7 @@ async function run(input, after) {
   acted = false;
   changedStreak = 0;
   const command = numberCommand(
-    jiwa.translateCommand(input),
+    unidive.translateCommand(input),
     numbers.active,
     config.language,
   );
@@ -4073,11 +4073,11 @@ else
       notify: (body) => {
         const { Notification } = require("electron");
         if (Notification.isSupported())
-          new Notification({ title: "Jiwa", body }).show();
+          new Notification({ title: "UniDive", body }).show();
       },
     });
     memory.init(
-      path.join(app.getPath("userData"), "jiwa-history.enc"),
+      path.join(app.getPath("userData"), "unidive-history.enc"),
       safeStorage,
       config.rememberChats === true,
     );
@@ -4209,7 +4209,7 @@ else
           if (!bar.isDestroyed()) bar.hide();
           island.hide();
         },
-        // A click on the island opens Jiwa itself, not the bar.
+        // A click on the island opens UniDive itself, not the bar.
         open: () => (hub ? hub.show() : show()),
         tr,
       });
@@ -4218,7 +4218,7 @@ else
       bar.on("show", () => island.render());
       bar.on("hide", () => island.render());
     }
-    // Two quick taps on Space turn Jiwa on, and off again. One tap on its
+    // Two quick taps on Space turn UniDive on, and off again. One tap on its
     // own mutes or unmutes it while it listens.
     function updateSpaceWatch() {
       stopSpaceWatch?.();
@@ -4275,7 +4275,7 @@ else
       state: presenceState,
       choose,
       open: () => {
-        // In tray-only mode there is no taskbar button to restore Jiwa.
+        // In tray-only mode there is no taskbar button to restore UniDive.
         if (process.platform === "win32" && config.show === "bar" && hub)
           return hub.show();
         return show();
@@ -4289,7 +4289,7 @@ else
     app.on("activate", (_, visible) => {
       if (setup?.active) return visible ? undefined : setup.returnToWindow();
       if (startedAtLogin && !barReady) return;
-      // With a notch, the Dock opens Jiwa itself; the bar waits to be asked.
+      // With a notch, the Dock opens UniDive itself; the bar waits to be asked.
       if (islandReady() && hub) return hub.show();
       open();
     });
@@ -4323,7 +4323,7 @@ else
       barReady = true;
       if (startedAtLogin && waylandOnly) return;
       if (!waylandOnly) {
-        hub = jiwa.start({
+        hub = unidive.start({
           hidden: startedAtLogin,
           trayOnly: process.platform === "win32" && config.show === "bar",
           toggleBar: () => toggle(true),
@@ -4368,7 +4368,7 @@ else
             if (op === "chooseFile") {
               taskFiles.current = null;
               const selection = await dialog.showOpenDialog(win, {
-                title: "Choose a file for Jiwa",
+                title: "Choose a file for UniDive",
                 properties: ["openFile"],
               });
               if (!selection.canceled && !busy && !voice)
@@ -4507,7 +4507,7 @@ else
         return setup.open(config.setupStep || "welcome");
       if (process.argv.includes("--settings") && !waylandOnly)
         return choose("settings");
-      // With a notch Jiwa waits at the notch for double Space; the dashboard
+      // With a notch UniDive waits at the notch for double Space; the dashboard
       // has opened, and the bar waits to be asked for.
       if (!islandReady()) visibility.showOnReady(show, voice);
     });

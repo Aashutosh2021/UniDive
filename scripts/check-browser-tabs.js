@@ -15,7 +15,7 @@ const owner = require("koffi")
   .load("user32.dll")
   .func("uint32_t GetWindowThreadProcessId(void *, _Out_ uint32_t *)");
 async function smoke(count, voice, newTabOnly = false) {
-  const profile = fs.mkdtempSync(path.join(os.tmpdir(), "JiwaTabs-"));
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), "UniDiveTabs-"));
   const prefix = path.basename(profile);
   const pages = Array.from({ length: count }, (_, i) => {
     const file = path.join(profile, String(i) + ".html");
@@ -25,7 +25,7 @@ async function smoke(count, voice, newTabOnly = false) {
         prefix +
         "-" +
         i +
-        "</title><h1>Jiwa isolated test</h1><button style='font-size:24px;padding:18px;margin:42px' onclick=\"document.title+=' clicked';this.innerText='Connected'\">Test Connect</button><div role='tablist'><div role='tab'><button>Close</button><button>New tab</button></div></div>",
+        "</title><h1>UniDive isolated test</h1><button style='font-size:24px;padding:18px;margin:42px' onclick=\"document.title+=' clicked';this.innerText='Connected'\">Test Connect</button><div role='tablist'><div role='tab'><button>Close</button><button>New tab</button></div></div>",
     );
     return pathToFileURL(file).href;
   });
@@ -176,7 +176,7 @@ async function smoke(count, voice, newTabOnly = false) {
     await wait(600);
     if (
       path.dirname(fs.realpathSync(profile)) === fs.realpathSync(os.tmpdir()) &&
-      /^JiwaTabs-[\w-]+$/.test(prefix)
+      /^UniDiveTabs-[\w-]+$/.test(prefix)
     )
       fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
   }

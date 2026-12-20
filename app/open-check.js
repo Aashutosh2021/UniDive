@@ -1,4 +1,4 @@
-// After Jiwa opens an app, check which app actually came to the front. Only
+// After UniDive opens an app, check which app actually came to the front. Only
 // names we are sure of are listed. Anything else is unknown and not checked,
 // so a slow or unusual app is never reported as wrong.
 const { setTimeout: wait } = require("node:timers/promises");
@@ -137,7 +137,7 @@ async function checkOpened(
     const app = packaged ? front(platform, true) : front();
     const id = app?.id?.toLowerCase();
     if (matchesApp(name, app, platform)) return { ok: true };
-    // Jiwa's own windows and shared hosts are not an answer. Keep looking.
+    // UniDive's own windows and shared hosts are not an answer. Keep looking.
     if (id && !own.has(id) && !(hosts.has(id) && !want?.includes(id)))
       last = app;
     if (now() >= deadline) break;

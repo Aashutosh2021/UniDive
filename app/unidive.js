@@ -9,7 +9,7 @@ const {
   search,
   splitCommand,
   followUp,
-} = require("./jiwa-commands");
+} = require("./unidive-commands");
 function chrome() {
   for (const key of ["ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"]) {
     const root = process.env[key];
@@ -60,24 +60,24 @@ const script = (name) =>
     .replace("app.asar" + path.sep, "app.asar.unpacked" + path.sep);
 const windows = process.platform === "win32";
 // The offline Freefall test needs the developer's Python environment.
-const labPython = path.resolve(__dirname, "../../.jiwa-env/Scripts/python.exe");
+const labPython = path.resolve(__dirname, "../../.unidive-env/Scripts/python.exe");
 function start(adapter) {
   const { nativeTheme } = require("electron");
-  const themePath = path.join(app.getPath("userData"), "jiwa-theme.txt");
+  const themePath = path.join(app.getPath("userData"), "unidive-theme.txt");
   const themes = ["system", "dark", "light"];
   try {
     const t = fs.readFileSync(themePath, "utf8");
     if (themes.includes(t)) nativeTheme.themeSource = t;
   } catch {}
-  // A soft chime tells the person Jiwa heard them, like a smart speaker.
-  const soundPath = path.join(app.getPath("userData"), "jiwa-sound.txt");
+  // A soft chime tells the person UniDive heard them, like a smart speaker.
+  const soundPath = path.join(app.getPath("userData"), "unidive-sound.txt");
   let sound = true;
   try {
     sound = fs.readFileSync(soundPath, "utf8") !== "off";
   } catch {}
   let listener,
     wakeState = "off",
-    // "live" or "local" while the person wants Hey Jiwa. An AI voice session
+    // "live" or "local" while the person wants Hey UniDive. An AI voice session
     // pauses the listener; it comes back when that session ends.
     wakeMode = null,
     idle,
@@ -87,7 +87,7 @@ function start(adapter) {
     theme: nativeTheme.themeSource,
     wake: wakeState,
     sound,
-    // Hey Jiwa, dictation and spoken replies use Windows speech.
+    // Hey UniDive, dictation and spoken replies use Windows speech.
     windows,
     lab: windows && fs.existsSync(labPython),
   });
@@ -95,10 +95,10 @@ function start(adapter) {
   function chime(kind = "on") {
     if (!sound || pulse.isDestroyed()) return;
     const now = Date.now();
-    // Hey Jiwa followed by the voice session starting is one moment, one sound.
+    // Hey UniDive followed by the voice session starting is one moment, one sound.
     if (kind === "on" && now - chimed < 1500) return;
     chimed = now;
-    pulse.webContents.send("jiwa:chime", kind);
+    pulse.webContents.send("unidive:chime", kind);
   }
   function disableWake() {
     clearTimeout(idle);
@@ -144,7 +144,7 @@ function start(adapter) {
           wakeState = cloud ? "armed" : "standby";
           notify(
             "wake",
-            cloud ? "Say Hey Jiwa to start AI voice" : "Say Hey Jiwa to wake",
+            cloud ? "Say Hey UniDive to start AI voice" : "Say Hey UniDive to wake",
           );
         };
         if (line === "READY") {
@@ -253,10 +253,10 @@ function start(adapter) {
     skipTaskbar: !!adapter.trayOnly,
     backgroundColor: "#090c16",
     autoHideMenuBar: true,
-    title: "Jiwa",
-    icon: path.join(__dirname, "../assets/jiwa.png"),
+    title: "UniDive",
+    icon: path.join(__dirname, "../assets/unidive.png"),
     webPreferences: {
-      preload: path.join(__dirname, "jiwa-preload.js"),
+      preload: path.join(__dirname, "unidive-preload.js"),
       sandbox: true,
       contextIsolation: true,
       nodeIntegration: false,
@@ -328,7 +328,7 @@ function start(adapter) {
     if (kind === "mute" || kind === "unmute") chime(kind);
     if (kind === "ended") {
       chime("off");
-      // Hands-free: listen for Hey Jiwa again once the AI voice session ends.
+      // Hands-free: listen for Hey UniDive again once the AI voice session ends.
       if (wakeMode && !listener && !w.isDestroyed())
         setTimeout(() => {
           if (
@@ -341,7 +341,7 @@ function start(adapter) {
         }, 900);
     }
     if (!w.isDestroyed())
-      w.webContents.send("jiwa:event", { kind, text, ...state() });
+      w.webContents.send("unidive:event", { kind, text, ...state() });
     if (pulse.isDestroyed() || w.isDestroyed()) return;
     if (kind === "stop") {
       pulse.hide();
@@ -369,7 +369,7 @@ function start(adapter) {
       const a = require("electron").screen.getPrimaryDisplay().workArea;
       const [width, height] = pulse.getSize();
       pulse.setPosition(a.x + a.width - width - 8, a.y + a.height - height - 8);
-      pulse.webContents.send("jiwa:pulse", { kind, text });
+      pulse.webContents.send("unidive:pulse", { kind, text });
       pulse.showInactive();
       clearTimeout(fade);
       // A question or a pause stays until the next event; news fades.
@@ -377,7 +377,7 @@ function start(adapter) {
       fade = setTimeout(
         () => {
           if (pulse.isDestroyed()) return;
-          pulse.webContents.send("jiwa:pulse", null);
+          pulse.webContents.send("unidive:pulse", null);
           fade = setTimeout(() => pulse.isDestroyed() || pulse.hide(), 260);
         },
         keep ? 9000 : kind === "voice" || kind === "wake" ? 4200 : 3200,
@@ -435,7 +435,7 @@ function start(adapter) {
           enableWake(wakeMode === "live");
         return;
       }
-      if (text) w.webContents.send("jiwa:transcript", text.slice(0, 5000));
+      if (text) w.webContents.send("unidive:transcript", text.slice(0, 5000));
       notify(
         text ? "dictated" : "error",
         text
@@ -520,7 +520,7 @@ function start(adapter) {
     if (dest === "query") {
       show();
       w.webContents.send(
-        "jiwa:transcript",
+        "unidive:transcript",
         /google/i.test(text) ? "Google par " : "YouTube par ",
       );
       notify(
@@ -554,7 +554,7 @@ function start(adapter) {
     }
     return "blocked";
   }
-  ipcMain.handle("jiwa:action", async (e, op, data) => {
+  ipcMain.handle("unidive:action", async (e, op, data) => {
     if (
       w.isDestroyed() ||
       e.sender !== w.webContents ||
@@ -563,7 +563,7 @@ function start(adapter) {
       return;
     if (op === "state") return state();
     if (op === "studio") {
-      if (!w.isFocused()) return "Bring Jiwa to the front to manage tasks.";
+      if (!w.isFocused()) return "Bring UniDive to the front to manage tasks.";
       try {
         await adapter.studio(data);
         return state();
@@ -727,7 +727,7 @@ function start(adapter) {
     else if (windows && !adapter.trayOnly) w.minimize();
     notify("ready", "Windows controller ready");
   });
-  w.loadFile(path.join(__dirname, "jiwa.html"));
+  w.loadFile(path.join(__dirname, "unidive.html"));
   const occupied = () =>
     !!(openingPage || lab || dictation || pending || speaker);
   return {

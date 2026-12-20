@@ -82,7 +82,7 @@ test("two spaces typed after a word or a full stop are just typing", () => {
     ]),
     0,
   );
-  // A pause after typing, then a double tap, does start Jiwa.
+  // A pause after typing, then a double tap, does start UniDive.
   assert.equal(
     play([
       [30, 90, 1, false, true],

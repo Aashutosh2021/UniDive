@@ -64,7 +64,7 @@ function intent(raw, phrases) {
   if (typeof raw !== "string" || !raw.trim() || declinedAction(raw)) return;
   const text = raw
     .trim()
-    .replace(/^(?:(?:hey jiwa|jiwa|please|bhai|ab)[, ]+)+/i, "")
+    .replace(/^(?:(?:hey unidive|unidive|please|bhai|ab)[, ]+)+/i, "")
     .replace(/[.?!।]+$/u, "");
   const lower = clean(text);
   const direct = phrases.find((r) => r.name === lower);
@@ -179,7 +179,7 @@ class Studio {
     timer = true,
   }) {
     Object.assign(this, { storage, documents, sync, notify, request, now });
-    this.file = path.join(directory, "jiwa-tasks.enc");
+    this.file = path.join(directory, "unidive-tasks.enc");
     try {
       this.persist =
         !!storage?.isEncryptionAvailable?.() &&
@@ -463,7 +463,7 @@ class Studio {
       else this.update();
       return !at
         ? "Research started. Check Tasks for sources."
-        : "Scheduled in Tasks. Keep Jiwa open.";
+        : "Scheduled in Tasks. Keep UniDive open.";
     }
     if (op === "help") return "Check the examples in Tasks. No action taken.";
     if (op === "clear") {

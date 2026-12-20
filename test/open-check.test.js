@@ -52,9 +52,9 @@ test("a slow app is not called wrong while the old app is still in front", async
   assert.equal(result, null);
 });
 
-test("Jiwa itself, shared hosts and unknown fronts are not answers", async () => {
+test("UniDive itself, shared hosts and unknown fronts are not answers", async () => {
   for (const front of [
-    win("Jiwa.exe"),
+    win("UniDive.exe"),
     win("ApplicationFrameHost.exe"),
     win("explorer.exe"),
     null,
@@ -62,7 +62,7 @@ test("Jiwa itself, shared hosts and unknown fronts are not answers", async () =>
     const result = await checkOpened("chrome", {
       platform: "win32",
       front: sequence(front),
-      self: ["Jiwa.exe"],
+      self: ["UniDive.exe"],
       ...clock(),
     });
     assert.equal(result, null, front?.id);
@@ -139,12 +139,12 @@ test("the AI is told to open only what was asked for", () => {
 
 test("an unsure wake phrase never runs, but stop still stops", () => {
   const s = new Listener();
-  assert.equal(s.doubt("Hey Jiwa, open Notepad"), "open notepad");
+  assert.equal(s.doubt("Hey UniDive, open Notepad"), "open notepad");
   assert.equal(s.doubt("stop"), "stop");
   assert.equal(s.doubt("ruko"), "stop");
   // Without the wake words, or without a command, it is only noise.
   assert.equal(s.doubt("open notepad"), undefined);
-  assert.equal(s.doubt("hey jiwa"), undefined);
+  assert.equal(s.doubt("hey unidive"), undefined);
   // Doubting never wakes the listener.
   assert.equal(s.until, 0);
 });

@@ -76,7 +76,7 @@ function microphoneCheck(button, meter, result) {
       if (run !== current) return;
       stop(
         error.name === "NotAllowedError"
-          ? "Allow microphone access for Jiwa in system settings."
+          ? "Allow microphone access for UniDive in system settings."
           : error.name === "NotFoundError"
             ? "No microphone found. Connect one and try again."
             : "Microphone unavailable. Check the input device or close other audio apps.",

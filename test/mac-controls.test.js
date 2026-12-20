@@ -138,7 +138,7 @@ test("macOS binds a close button to its browser tab and rejects an overlay or a 
     ...ax.button,
     AXRole: "AXRadioButton",
     AXValue: 1,
-    AXTitle: "Jiwa",
+    AXTitle: "UniDive",
     AXChildren: [close],
   };
   const group = { ...ax.button, AXRole: "AXTabGroup", AXChildren: [tab] };
