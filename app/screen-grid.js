@@ -1,7 +1,7 @@
 const { desktopBounds } = require("./display-source");
 
-const DEFAULT_COLS = 12;
-const DEFAULT_ROWS = 8;
+const DEFAULT_COLS = 16;
+const DEFAULT_ROWS = 12;
 const POS_FACTORS = {
   tl: [0.2, 0.2],
   t: [0.5, 0.2],
@@ -15,7 +15,7 @@ const POS_FACTORS = {
 };
 
 // Build numbered per-display grids sorted left-to-right inside the stitched 0..1000 union space.
-// Leftmost display gets cells 1..96, next display gets 97..192, etc.
+// Leftmost display gets cells 1..192, next display gets 193..384, etc.
 function buildGrid(
   displays = [],
   { cols = DEFAULT_COLS, rows = DEFAULT_ROWS } = {},

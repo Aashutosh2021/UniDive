@@ -609,22 +609,24 @@ function drawScreenGrid(ctx, fw, fh, grid) {
     }
     ctx.stroke?.();
     ctx.globalAlpha = 1;
-    const fontSize = Math.max(15, Math.min(19, Math.floor(ch * 0.22)));
+    const fontSize = Math.max(12, Math.min(16, Math.floor(ch * 0.22)));
     ctx.font = `bold ${fontSize}px ui-monospace, SFMono-Regular, Consolas, monospace`;
     ctx.textBaseline = "top";
-    const padX = 4;
-    const pillH = fontSize + 4;
+    const padX = 3;
+    const pillH = fontSize + 3;
     let id = d.startCell;
     for (let r = 0; r < d.rows; r++) {
       for (let c = 0; c < d.cols; c++) {
         const label = String(id++);
-        const textW = ctx.measureText?.(label)?.width || label.length * 9;
-        const px = Math.round(dx + c * cw) + 2;
-        const py = Math.round(dy + r * ch) + 2;
+        const textW =
+          ctx.measureText?.(label)?.width ||
+          label.length * Math.round(fontSize * 0.62);
+        const px = Math.round(dx + c * cw) + 1;
+        const py = Math.round(dy + r * ch) + 1;
         ctx.fillStyle = "rgba(15, 23, 42, 0.86)";
         ctx.fillRect(px, py, Math.ceil(textW + padX * 2), pillH);
         ctx.fillStyle = color;
-        ctx.fillText?.(label, px + padX, py + 2);
+        ctx.fillText?.(label, px + padX, py + 1);
       }
     }
   }
