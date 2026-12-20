@@ -458,7 +458,7 @@ const maxSteps = 8;
 const tool = {
   type: "function",
   name: "desktop",
-  description: `Perform 1–${maxSteps} ordered actions per call, including waits. All positions and dimensions use 0 to 1000 on each axis. Inspect the new screen before the next batch.`,
+  description: `Perform 1–${maxSteps} ordered actions per call, including waits. When a numbered grid is drawn on the screenshot, locate the element on the grid and select cell (plus optional pos and target) for clicks instead of raw x,y. All fallback coordinates and dimensions use 0 to 1000 on each axis. Inspect the new screen before the next batch.`,
   parameters: {
     type: "object",
     required: ["steps"],
@@ -477,7 +477,7 @@ const tool = {
               minimum: 1,
               maximum: 4096,
               description:
-                "Grid cell number shown on the screenshot (e.g. 14 or 420). Preferred for clicks; resolves to the cell point and snaps to target.",
+                "Grid cell number shown on the screenshot (e.g. 14 or 420). Required for visible-element clicks when a grid is shown: first locate the element between the grid lines, select the exact badge number inside it, and click within that cell (with pos and target).",
             },
             pos: {
               type: "string",

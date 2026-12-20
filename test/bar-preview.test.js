@@ -562,6 +562,7 @@ test("media debug_shot returns JPEG data URL and draws AIM, SNAP, CLICK markers 
     screens,
     arg: {
       grid,
+      selectedCell: grid.cells[57],
       intended: { x: 600, y: 200, cell: 58, pos: "c" },
       snapped: { x: 612, y: 205 },
       actual: { x: 612, y: 205 },
@@ -579,7 +580,10 @@ test("media debug_shot returns JPEG data URL and draws AIM, SNAP, CLICK markers 
   assert.ok(rendered.includes("SNAP"));
   assert.ok(rendered.includes("CLICK"));
   assert.ok(rendered.some((t) => t.includes("CMD: click Alice | CLICKING")));
-  assert.ok(rendered.some((t) => t.includes("cell=58 pos=c target=Alice")));
+  assert.ok(rendered.includes("CELL 58"));
+  assert.ok(
+    rendered.some((t) => t.includes("src=cell cell=58 pos=c target=Alice")),
+  );
 
   await ui("release");
 });

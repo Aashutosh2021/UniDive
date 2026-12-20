@@ -673,6 +673,28 @@ function drawDebugOverlay(ctx, fw, fh, info = {}) {
       ctx.fillText?.(tag, tx + 4, ty + 2);
     }
   };
+  if (info.selectedCell) {
+    const sc = info.selectedCell;
+    const sx = (sc.left * fw) / 1000;
+    const sy = (sc.top * fh) / 1000;
+    const sw = (sc.width * fw) / 1000;
+    const sh = (sc.height * fh) / 1000;
+    ctx.fillStyle = "rgba(250, 204, 21, 0.22)";
+    ctx.fillRect(sx, sy, sw, sh);
+    ctx.strokeStyle = "#facc15";
+    ctx.lineWidth = 2;
+    ctx.strokeRect?.(sx, sy, sw, sh);
+    const label = `CELL ${sc.id}`;
+    ctx.font = "bold 11px ui-monospace, SFMono-Regular, Consolas, monospace";
+    ctx.textBaseline = "top";
+    const lw = ctx.measureText?.(label)?.width || label.length * 7;
+    const lx = Math.max(2, Math.min(fw - lw - 8, sx));
+    const ly = sy >= 18 ? sy - 16 : sy + sh + 2;
+    ctx.fillStyle = "rgba(15, 23, 42, 0.9)";
+    ctx.fillRect(lx, ly, Math.ceil(lw + 6), 14);
+    ctx.fillStyle = "#facc15";
+    ctx.fillText?.(label, lx + 3, ly + 2);
+  }
   if (info.controlBox) {
     const b = info.controlBox;
     ctx.strokeStyle = "#22d3ee";
@@ -689,7 +711,7 @@ function drawDebugOverlay(ctx, fw, fh, info = {}) {
   if (info.actual) drawCross(info.actual, "#ef4444", 8, false, "CLICK");
   const lines = [
     `CMD: ${info.command || "(none)"} | ${info.status || "DEBUG"}`,
-    `cell=${info.intended?.cell ?? "-"} pos=${info.intended?.pos ?? "c"} target=${info.target || "-"} | aim=(${info.intended?.x ?? "-"},${info.intended?.y ?? "-"}) click=(${info.dip?.x ?? "-"},${info.dip?.y ?? "-"}) phys=(${info.phys?.x ?? "-"},${info.phys?.y ?? "-"})`,
+    `src=${info.intended?.cell != null ? "cell" : "xy"} cell=${info.intended?.cell ?? "-"} pos=${info.intended?.pos ?? "c"} target=${info.target || "-"} | aim=(${info.intended?.x ?? "-"},${info.intended?.y ?? "-"}) click=(${info.dip?.x ?? "-"},${info.dip?.y ?? "-"}) phys=(${info.phys?.x ?? "-"},${info.phys?.y ?? "-"})`,
   ];
   ctx.font = "bold 13px ui-monospace, SFMono-Regular, Consolas, monospace";
   ctx.textBaseline = "top";

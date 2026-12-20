@@ -1,6 +1,11 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { buildGrid, resolveCell, gridNote } = require("../app/screen-grid");
+const {
+  buildGrid,
+  resolveCell,
+  cellAt,
+  gridNote,
+} = require("../app/screen-grid");
 const { validate } = require("../app/commands");
 
 const display1 = { id: 1, bounds: { x: 0, y: 0, width: 1920, height: 1080 } };
@@ -117,12 +122,27 @@ test("resolveCell resolves center and all edge/corner anchors across displays", 
   assert.equal(resolveCell(null, 1), null);
 });
 
-test("gridNote returns empty string for null and includes display ranges and primary role", () => {
+test("gridNote returns empty string for null and includes display ranges, dimensions, and grid-first steps", () => {
   assert.equal(gridNote(null, 1), "");
   const grid = buildGrid([display1, display2]);
   const note = gridNote(grid, 1);
   assert.match(note, /Display 1 \(primary\): cells 1-1152/);
   assert.match(note, /Display 2: cells 1153-2304/);
+  assert.match(note, /48 cols x 24 rows/);
+  assert.match(note, /row-major/);
+  assert.match(note, /Do NOT send raw x, y/);
+});
+
+test("cellAt maps normalized 0..1000 points back to their containing cell", () => {
+  const grid = buildGrid([display1, display2]);
+  for (const id of [1, 25, 1152, 1153, 1500, 2304]) {
+    const resolved = resolveCell(grid, id, "c");
+    const found = cellAt(grid, resolved.x, resolved.y);
+    assert.equal(found?.id, id);
+  }
+  assert.equal(cellAt(null, 100, 100), null);
+  assert.equal(cellAt(grid, NaN, 100), null);
+  assert.equal(cellAt(grid, 999, 999), null);
 });
 
 test("validate accepts, coerces, and sanitizes cell and pos fields", () => {

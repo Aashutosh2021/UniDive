@@ -198,7 +198,7 @@ const {
   clampToDisplays,
   sourceForDisplay,
 } = require("./display-source");
-const { buildGrid, resolveCell, gridNote } = require("./screen-grid");
+const { buildGrid, resolveCell, cellAt, gridNote } = require("./screen-grid");
 const { createDebugTrace } = require("./debug-trace");
 const { Login, LOGIN_FLAG } = require("./login");
 const {
@@ -2021,6 +2021,7 @@ async function execute(steps, localOnly, resolveStep, expectedWindow) {
     let debugIntended = null;
     let debugSnapped = null;
     let debugControlBox = null;
+    let debugSelectedCell = null;
     let debugTarget = null;
     const toNorm = (pt) =>
       bounds && bounds.width > 0 && bounds.height > 0 && pt
@@ -2045,6 +2046,7 @@ async function execute(steps, localOnly, resolveStep, expectedWindow) {
           snapped: debugSnapped,
           actual: toNorm(dipPt),
           controlBox: debugControlBox,
+          selectedCell: debugSelectedCell,
           dip: dipPt,
           phys,
         });
@@ -2111,13 +2113,50 @@ async function execute(steps, localOnly, resolveStep, expectedWindow) {
         const resolved = grid && resolveCell(grid, s.cell, s.pos);
         if (!resolved) throw Error("Invalid grid cell.");
         s = { ...s, x: resolved.x, y: resolved.y };
+        debugSelectedCell = {
+          id: resolved.cell.id,
+          displayIndex: resolved.cell.displayIndex,
+          row: resolved.cell.row,
+          col: resolved.cell.col,
+          left: resolved.cell.left,
+          top: resolved.cell.top,
+          width: resolved.cell.width,
+          height: resolved.cell.height,
+        };
         debug.log("grid_resolve", {
           step: debugStep,
           cell: s.cell,
+          display: resolved.cell.displayIndex + 1,
+          row: resolved.cell.row,
+          col: resolved.cell.col,
           pos: s.pos || "c",
           x: resolved.x,
           y: resolved.y,
         });
+      } else if (a.includes("click") && s.x != null && s.y != null) {
+        const grid = currentGrid();
+        const hitCell = grid && cellAt(grid, s.x, s.y);
+        if (hitCell) {
+          debugSelectedCell = {
+            id: hitCell.id,
+            displayIndex: hitCell.displayIndex,
+            row: hitCell.row,
+            col: hitCell.col,
+            left: hitCell.left,
+            top: hitCell.top,
+            width: hitCell.width,
+            height: hitCell.height,
+          };
+          debug.log("grid_fallback_raw_xy", {
+            step: debugStep,
+            x: Math.round(s.x),
+            y: Math.round(s.y),
+            cell: hitCell.id,
+            display: hitCell.displayIndex + 1,
+            row: hitCell.row,
+            col: hitCell.col,
+          });
+        }
       }
       debugTarget = s.target || null;
       if (s.x != null && s.y != null) {

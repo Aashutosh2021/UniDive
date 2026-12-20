@@ -102,18 +102,34 @@ function resolveCell(grid, cellId, pos = "c") {
   return { x, y, cell };
 }
 
+function cellAt(grid, x, y) {
+  if (!grid?.cells?.length || !Number.isFinite(x) || !Number.isFinite(y))
+    return null;
+  const eps = 1e-6;
+  return (
+    grid.cells.find(
+      (c) =>
+        x >= c.left - eps &&
+        x <= c.left + c.width + eps &&
+        y >= c.top - eps &&
+        y <= c.top + c.height + eps,
+    ) || null
+  );
+}
+
 function gridNote(grid, primaryId) {
   if (!grid?.displays?.length) return "";
   const ranges = grid.displays.map((d) => {
     const role = d.id === primaryId ? " (primary)" : "";
     return `Display ${d.index + 1}${role}: cells ${d.startCell}-${d.endCell}`;
   });
-  return `Numbered grid overlay is drawn left-to-right on screenshots (${ranges.join("; ")}). Each number badge sits in the TOP-LEFT corner of its OWN cell—never pick the cell below a button. For clicks, prefer passing cell (the exact badge inside the box containing the element) plus optional pos (c=center, tl/t/tr/l/r/bl/b/br) and target (the button/label name). Raw 0-1000 x, y coordinates are still allowed.`;
+  return `Numbered grid overlay is drawn left-to-right on screenshots (${grid.cols} cols x ${grid.rows} rows per display, row-major id = startCell + row*${grid.cols} + col; ${ranges.join("; ")}). Each badge sits in the TOP-LEFT corner of its OWN cell. For EVERY click on a visible element: (1) Analyze the screenshot to locate the requested element (e.g. a chat row, tab, or button) and note which cell(s) cover it. (2) Select the exact cell badge inside that element (cross-check row/col from the display edge if badges are small; if the element spans multiple cells, pick the cell over its text/center — never the row above or below). (3) Call desktop with action="click", cell=<number>, pos=<c|tl|t|tr|l|r|bl|b|br>, and target="<visible label>". Do NOT send raw x, y coordinates when clicking a visible element on a gridded screen.`;
 }
 
 module.exports = {
   buildGrid,
   resolveCell,
+  cellAt,
   gridNote,
   DEFAULT_COLS,
   DEFAULT_ROWS,
