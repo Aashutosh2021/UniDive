@@ -475,7 +475,7 @@ const tool = {
             cell: {
               type: "integer",
               minimum: 1,
-              maximum: 2048,
+              maximum: 4096,
               description:
                 "Grid cell number shown on the screenshot (e.g. 14 or 420). Preferred for clicks; resolves to the cell point and snaps to target.",
             },
@@ -617,7 +617,7 @@ function validate(steps) {
           typeof s.cell === "string" && /^\d+$/.test(s.cell.trim())
             ? Number(s.cell.trim())
             : s.cell;
-        if (!Number.isInteger(parsed) || parsed < 1 || parsed > 2048)
+        if (!Number.isInteger(parsed) || parsed < 1 || parsed > 4096)
           throw Error("Invalid grid cell");
         s.cell = parsed;
         if (typeof s.pos !== "string" || !validPos.includes(s.pos))
