@@ -609,10 +609,13 @@ function drawScreenGrid(ctx, fw, fh, grid) {
     }
     ctx.stroke?.();
     ctx.globalAlpha = 1;
-    const fontSize = Math.max(10, Math.min(14, Math.floor(ch * 0.24)));
+    const fontSize = Math.max(
+      8,
+      Math.min(12, Math.floor(Math.min(ch * 0.24, cw * 0.34))),
+    );
     ctx.font = `bold ${fontSize}px ui-monospace, SFMono-Regular, Consolas, monospace`;
     ctx.textBaseline = "top";
-    const padX = 2;
+    const padX = 1;
     const pillH = fontSize + 2;
     let id = d.startCell;
     for (let r = 0; r < d.rows; r++) {
@@ -620,11 +623,15 @@ function drawScreenGrid(ctx, fw, fh, grid) {
         const label = String(id++);
         const textW =
           ctx.measureText?.(label)?.width ||
-          label.length * Math.round(fontSize * 0.62);
+          label.length * Math.round(fontSize * 0.6);
         const px = Math.round(dx + c * cw) + 1;
         const py = Math.round(dy + r * ch) + 1;
+        const pw = Math.min(
+          Math.max(1, Math.floor(cw) - 2),
+          Math.ceil(textW + padX * 2),
+        );
         ctx.fillStyle = "rgba(15, 23, 42, 0.82)";
-        ctx.fillRect(px, py, Math.ceil(textW + padX * 2), pillH);
+        ctx.fillRect(px, py, pw, pillH);
         ctx.fillStyle = color;
         ctx.fillText?.(label, px + padX, py + 1);
       }

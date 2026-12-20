@@ -528,7 +528,7 @@ test("media frame draws numbered grid and returns frame/raw when grid is passed"
   assert.match(withGrid.frame, /^data:image\/jpeg;base64,/);
   assert.match(withGrid.raw, /^data:image\/jpeg;base64,/);
   assert.ok(strokes.length > 0);
-  assert.equal(texts.length, 768);
+  assert.equal(texts.length, 1536);
 
   await ui("release");
 });
