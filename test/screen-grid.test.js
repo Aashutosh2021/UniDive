@@ -6,17 +6,17 @@ const { validate } = require("../app/commands");
 const display1 = { id: 1, bounds: { x: 0, y: 0, width: 1920, height: 1080 } };
 const display2 = { id: 2, bounds: { x: 1920, y: 0, width: 1536, height: 864 } };
 
-test("buildGrid on one display produces 192 cells spanning 0..1000 and null when empty", () => {
+test("buildGrid on one display produces 384 cells spanning 0..1000 and null when empty", () => {
   assert.equal(buildGrid([]), null);
   assert.equal(buildGrid(), null);
 
   const grid = buildGrid([display1]);
-  assert.equal(grid.cols, 16);
-  assert.equal(grid.rows, 12);
+  assert.equal(grid.cols, 24);
+  assert.equal(grid.rows, 16);
   assert.equal(grid.displays.length, 1);
-  assert.equal(grid.cells.length, 192);
+  assert.equal(grid.cells.length, 384);
   assert.equal(grid.displays[0].startCell, 1);
-  assert.equal(grid.displays[0].endCell, 192);
+  assert.equal(grid.displays[0].endCell, 384);
   assert.deepEqual(grid.displays[0].norm, {
     left: 0,
     top: 0,
@@ -26,21 +26,21 @@ test("buildGrid on one display produces 192 cells spanning 0..1000 and null when
   assert.equal(grid.cells[0].id, 1);
   assert.equal(grid.cells[0].left, 0);
   assert.equal(grid.cells[0].top, 0);
-  assert.equal(grid.cells[191].id, 192);
-  assert.equal(Math.round(grid.cells[191].left + grid.cells[191].width), 1000);
-  assert.equal(Math.round(grid.cells[191].top + grid.cells[191].height), 1000);
+  assert.equal(grid.cells[383].id, 384);
+  assert.equal(Math.round(grid.cells[383].left + grid.cells[383].width), 1000);
+  assert.equal(Math.round(grid.cells[383].top + grid.cells[383].height), 1000);
 });
 
-test("buildGrid on two mixed-size displays assigns 1..192 and 193..384 in union 0..1000 space", () => {
+test("buildGrid on two mixed-size displays assigns 1..384 and 385..768 in union 0..1000 space", () => {
   const grid = buildGrid([display1, display2]);
   assert.equal(grid.displays.length, 2);
-  assert.equal(grid.cells.length, 384);
+  assert.equal(grid.cells.length, 768);
   assert.deepEqual(grid.bounds, { x: 0, y: 0, width: 3456, height: 1080 });
 
   assert.equal(grid.displays[0].startCell, 1);
-  assert.equal(grid.displays[0].endCell, 192);
-  assert.equal(grid.displays[1].startCell, 193);
-  assert.equal(grid.displays[1].endCell, 384);
+  assert.equal(grid.displays[0].endCell, 384);
+  assert.equal(grid.displays[1].startCell, 385);
+  assert.equal(grid.displays[1].endCell, 768);
 
   const d1NormW = (1920 * 1000) / 3456;
   const d2NormW = (1536 * 1000) / 3456;
@@ -61,10 +61,10 @@ test("buildGrid sorts reversed display input left-to-right", () => {
   assert.equal(grid.displays.length, 2);
   assert.equal(grid.displays[0].bounds.x, 0);
   assert.equal(grid.displays[0].startCell, 1);
-  assert.equal(grid.displays[0].endCell, 192);
+  assert.equal(grid.displays[0].endCell, 384);
   assert.equal(grid.displays[1].bounds.x, 1920);
-  assert.equal(grid.displays[1].startCell, 193);
-  assert.equal(grid.displays[1].endCell, 384);
+  assert.equal(grid.displays[1].startCell, 385);
+  assert.equal(grid.displays[1].endCell, 768);
 });
 
 test("resolveCell resolves center and all edge/corner anchors across displays", () => {
@@ -81,7 +81,7 @@ test("resolveCell resolves center and all edge/corner anchors across displays", 
     br: [0.8, 0.8],
   };
 
-  for (const id of [1, 14, 192, 193, 240, 384]) {
+  for (const id of [1, 14, 384, 385, 500, 768]) {
     const cell = grid.cells.find((c) => c.id === id);
     for (const [pos, [fx, fy]] of Object.entries(anchors)) {
       const resolved = resolveCell(grid, id, pos);
@@ -98,13 +98,13 @@ test("resolveCell resolves center and all edge/corner anchors across displays", 
   }
 
   // Unknown pos defaults to center.
-  const center = resolveCell(grid, 240, "c");
-  const fallback = resolveCell(grid, 240, "unknown");
+  const center = resolveCell(grid, 500, "c");
+  const fallback = resolveCell(grid, 500, "unknown");
   assert.deepEqual(fallback, center);
 
   // Invalid / out-of-range IDs return null.
   assert.equal(resolveCell(grid, 0), null);
-  assert.equal(resolveCell(grid, 385), null);
+  assert.equal(resolveCell(grid, 769), null);
   assert.equal(resolveCell(grid, -5), null);
   assert.equal(resolveCell(grid, 1.5), null);
   assert.equal(resolveCell(grid, "abc"), null);
@@ -115,8 +115,8 @@ test("gridNote returns empty string for null and includes display ranges and pri
   assert.equal(gridNote(null, 1), "");
   const grid = buildGrid([display1, display2]);
   const note = gridNote(grid, 1);
-  assert.match(note, /Display 1 \(primary\): cells 1-192/);
-  assert.match(note, /Display 2: cells 193-384/);
+  assert.match(note, /Display 1 \(primary\): cells 1-384/);
+  assert.match(note, /Display 2: cells 385-768/);
 });
 
 test("validate accepts, coerces, and sanitizes cell and pos fields", () => {
@@ -137,7 +137,7 @@ test("validate accepts, coerces, and sanitizes cell and pos fields", () => {
   assert.equal(move.cell, 5);
   assert.equal(label.cell, 12);
 
-  for (const bad of [0, 999, "abc"]) {
+  for (const bad of [0, 9999, "abc"]) {
     assert.throws(
       () => validate([{ action: "click", cell: bad, effect: "none" }]),
       /Invalid grid cell/,

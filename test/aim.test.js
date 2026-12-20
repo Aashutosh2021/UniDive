@@ -338,7 +338,7 @@ test("resolveCell on Display 2 passed to Guard.aim snaps to a nearby Display 2 b
     toPhysical: (p) => p,
     toDip: (r) => r,
   };
-  const cellPoint = resolveCell(grid, 280, "c");
+  const cellPoint = resolveCell(grid, 515, "c");
   const px = (cellPoint.x * wide.width) / 1000;
   const py = (cellPoint.y * wide.height) / 1000;
   // Button slightly offset from the cell center on Display 2.
