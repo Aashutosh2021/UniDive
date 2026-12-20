@@ -254,8 +254,11 @@ class LocalVision {
         const workflow = this.workflow?.(text);
         if (workflow) {
           const result = await workflow;
-          if (!signal.aborted) this.done(result);
-          return;
+          if (result != null) {
+            if (!signal.aborted) this.done(result);
+            return;
+          }
+          if (signal.aborted) return;
         }
         const step = this.shortcuts.match(text, this.language);
         const numbered = this.numbers?.(text);

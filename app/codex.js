@@ -318,8 +318,11 @@ class Subscription {
       const workflow = this.workflow?.(text);
       if (workflow) {
         const result = await workflow;
-        if (!this.closed && g === this.generation) this.done(result);
-        return;
+        if (result != null) {
+          if (!this.closed && g === this.generation) this.done(result);
+          return;
+        }
+        if (this.closed || g !== this.generation) return;
       }
       const step = this.shortcuts.match(text, this.language);
       const numbered = this.numbers?.(text);

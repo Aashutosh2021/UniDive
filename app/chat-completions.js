@@ -105,8 +105,11 @@ class ChatCompletions {
         const workflow = this.workflow?.(text);
         if (workflow) {
           const result = await workflow;
-          if (!turn.signal.aborted) this.done(result);
-          return;
+          if (result != null) {
+            if (!turn.signal.aborted) this.done(result);
+            return;
+          }
+          if (turn.signal.aborted) return;
         }
         const step = this.shortcuts.match(text, this.language);
         const numbered = this.numbers?.(text);

@@ -1824,6 +1824,8 @@ async function performDesktop(task) {
     );
   }
 }
+const unverifiedTarget =
+  "I couldn't verify that control. Which button should I use?";
 async function performSingle(task) {
   const token = epoch;
   shortcuts.reset();
@@ -1895,11 +1897,11 @@ async function performSingle(task) {
       if (guard.unverified || guard.unverifiedClick)
         return "I couldn't confirm a visible change after the click.";
       if (result && !result.startsWith("The screen changed."))
-        return "I couldn't verify that control. Which button should I use?";
+        return unverifiedTarget;
       return tr("Done");
     } catch (error) {
       if (stoppedByPerson(error)) throw error;
-      return "I couldn't verify that control. Which button should I use?";
+      return unverifiedTarget;
     }
   }
   acted = true;
@@ -3193,7 +3195,20 @@ function connect(voiceSession = false) {
       acted = false;
       if (isWorkflow(text)) return runWorkflow(text, true);
       const task = desktopRequest(text);
-      if (task) return performDesktop(task);
+      if (task) {
+        if (task.kind === "target" && task.desired == null) {
+          return (async () => {
+            const res = await performDesktop(task);
+            if (res === unverifiedTarget) {
+              acted = false;
+              guard.reset();
+              return null;
+            }
+            return res;
+          })();
+        }
+        return performDesktop(task);
+      }
     },
     // Window titles and recent actions require their own permission.
     observe: async (frame, share = true) => {
@@ -3776,7 +3791,9 @@ function directOpen(text) {
       task.steps[0]?.kind === "local" &&
       task.steps[0].step?.action === "open"
     );
-  return local(unidive.splitCommand(text)[0], config.language)?.action === "open";
+  return (
+    local(unidive.splitCommand(text)[0], config.language)?.action === "open"
+  );
 }
 async function run(input, after) {
   if (process.platform === "win32") refreshApplications();
@@ -3862,6 +3879,27 @@ async function run(input, after) {
       await delay(35);
       if (token !== epoch) return;
       const message = await performDesktop(desktopIntent);
+      if (
+        token === epoch &&
+        desktopIntent.kind === "target" &&
+        desktopIntent.desired == null &&
+        message === unverifiedTarget &&
+        configured()
+      ) {
+        acted = false;
+        guard.reset();
+        const client = connect();
+        const request = client.ask(
+          after
+            ? `Already done: "${after}". It is on the screen now. Next: ${input}`
+            : input,
+        );
+        const requestEpoch = epoch;
+        await request.catch((e) => {
+          if (requestEpoch === epoch) client.fail(e.message);
+        });
+        return;
+      }
       if (token === epoch)
         finish(
           message,

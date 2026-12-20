@@ -7,6 +7,7 @@ const roles = new Set([
   "radio",
   "checkbox",
   "menuitem",
+  "listitem",
   "switch",
   "field",
 ]);

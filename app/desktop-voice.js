@@ -271,11 +271,12 @@ function desktopRequest(input, platform = process.platform) {
     )
   )
     return;
-  // Leave numbered, positional and multi-step requests to their usual handlers.
+  // Leave numbered, positional, descriptive and multi-step requests to AI/grid.
   if (
-    /^(?:\d+|here|there|karo|kar do|it|this|that|first|second|third|last|current|yahan|wahan|isme|is|us)(?: |$)|[,;]| (?:and|aur|then|phir|और) /u.test(
+    /^(?:\d+|here|there|karo|kar do|it|this|that|first|second|third|last|current|yahan|wahan|isme|is|us)(?: |$)|[,;]|['’]s\b|(?:^| )(?:in|on|of|from|inside|at|with|about|mein|me|par|pe|ki|ka|ke|chat|chats|message|messages|conversation|video|post|email|mail|file|folder)(?: |$)| (?:and|aur|then|phir|और) /u.test(
       label,
     ) ||
+    label.split(/\s+/).length > 4 ||
     local(text, "auto", platform)
   )
     return;

@@ -155,6 +155,7 @@ public sealed class ActiveWindow {
     if (type == ControlType.TabItem) return "tab";
     if (type == ControlType.RadioButton) return "radio";
     if (type == ControlType.MenuItem) return "menuitem";
+    if (type == ControlType.ListItem || type == ControlType.TreeItem) return "listitem";
     return null;
   }
 
@@ -229,7 +230,9 @@ public sealed class ActiveWindow {
       role = "switch";
     // Never cache Name across the tree or inspect text/value patterns.
     string name = element.Current.Name;
-    if (String.IsNullOrWhiteSpace(name) || name.Length > 96) return null;
+    if (String.IsNullOrWhiteSpace(name)) return null;
+    if (role == "listitem" && name.Length > 96) name = name.Substring(0, 96).Trim();
+    if (name.Length > 96) return null;
     bool? state = null;
     if (role == "switch" || role == "checkbox") {
       object toggle = element.GetCurrentPropertyValue(TogglePattern.ToggleStateProperty, true);
@@ -273,6 +276,8 @@ public sealed class ActiveWindow {
               role = "switch";
             // Never cache Name across the tree or inspect text/value patterns.
             string name = c.Current.Name;
+            if (!String.IsNullOrWhiteSpace(name) && role == "listitem" && name.Length > 96)
+              name = name.Substring(0, 96).Trim();
             if (!String.IsNullOrWhiteSpace(name) && name.Length <= 96) {
               string id = Identity(c, info.ProcessId.ToString());
               if (seen.Add(id)) {
@@ -522,6 +527,7 @@ const roles = new Set([
   "checkbox",
   "radio",
   "menuitem",
+  "listitem",
   "switch",
   "field",
 ]);

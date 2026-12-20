@@ -183,3 +183,15 @@ test("button labels with ellipses and shortcut hints must still be unique", () =
     null,
   );
 });
+
+test("chat and long click phrases hand off to AI while short direct labels stay target requests", () => {
+  for (const text of [
+    "click on XYZ's chats on WhatsApp",
+    "click on Rahul's chat in WhatsApp",
+    "click on the chat with Priya",
+    "click on a very long button label with five words",
+  ])
+    assert.equal(parse(text), undefined, text);
+  assert.equal(parse("click Connect")?.kind, "target");
+  assert.equal(parse("click on Send")?.kind, "target");
+});

@@ -372,3 +372,21 @@ test("resolveCell on Display 2 passed to Guard.aim snaps to a nearby Display 2 b
   assert.equal(Math.round((aimed.x * wide.width) / 1000), btnX);
   assert.equal(Math.round((aimed.y * wide.height) / 1000), btnY);
 });
+
+test("controlMap and aim keep and snap to a WhatsApp listitem chat row", () => {
+  const row = control(
+    11,
+    "listitem",
+    "Alice 3:42 PM Hey are you free?",
+    40,
+    220,
+    320,
+    72,
+  );
+  const mapped = controlMap({ window: "wa", controls: [row] }, bounds);
+  assert.equal(mapped.length, 1);
+  assert.equal(mapped[0].role, "listitem");
+  const aimed = aim(mapped, at(120, 250, "Alice"), bounds);
+  assert.equal(aimed.item.target.control.id, row.id);
+  assert.deepEqual(pixels(aimed), { x: 200, y: 256 });
+});
