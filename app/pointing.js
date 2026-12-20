@@ -357,6 +357,7 @@ class LabelPool {
 }
 
 let pool;
+let cropPool;
 
 // Resolve the OCR words of one frame, or null.
 function readWords(frame, signal) {
@@ -365,9 +366,58 @@ function readWords(frame, signal) {
   return pool.read(frame, signal);
 }
 
+// Fast 2x-upscaled raw OCR around a candidate point (0..1000 norm coords).
+// Bypasses the high-contrast white-text mask so dark/colored UI text works.
+async function readCropWords(frame, point, signal) {
+  if (
+    typeof frame !== "string" ||
+    !frame.startsWith("data:image/") ||
+    !Number.isFinite(point?.x) ||
+    !Number.isFinite(point?.y) ||
+    signal?.aborted
+  )
+    return null;
+  const { nativeImage } = require("electron");
+  const img = nativeImage.createFromDataURL(frame);
+  const { width, height } = img.getSize();
+  if (!width || !height) return null;
+  const cw = Math.min(720, width);
+  const ch = Math.min(260, height);
+  const cx = Math.round((point.x * width) / 1000);
+  const cy = Math.round((point.y * height) / 1000);
+  const ox = Math.max(0, Math.min(width - cw, cx - Math.round(cw / 2)));
+  const oy = Math.max(0, Math.min(height - ch, cy - Math.round(ch / 2)));
+  const resized = img
+    .crop({ x: ox, y: oy, width: cw, height: ch })
+    .resize({ width: cw * 2, height: ch * 2, quality: "best" });
+  cropPool ??= new LabelPool({
+    timeout: 3500,
+    idleMs: 60000,
+    raw: true,
+    decode: (job) => job,
+  });
+  const res = await cropPool.read(
+    { width: cw * 2, height: ch * 2, data: resized.toBitmap() },
+    signal,
+  );
+  if (!res) return null;
+  const words = (res.words || []).map((w) => ({
+    ...w,
+    rect: {
+      left: ox + w.rect.left / 2,
+      top: oy + w.rect.top / 2,
+      right: ox + w.rect.right / 2,
+      bottom: oy + w.rect.bottom / 2,
+    },
+  }));
+  return { width, height, words };
+}
+
 function closeLabelWorker() {
   pool?.close();
   pool = null;
+  cropPool?.close();
+  cropPool = null;
 }
 
 // Find one target on a frame. The demo recorder uses this directly.
@@ -381,6 +431,7 @@ module.exports = {
   matchLabel,
   matchNearbyLabel,
   readWords,
+  readCropWords,
   readLabel,
   LabelPool,
   closeLabelWorker,

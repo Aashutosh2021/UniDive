@@ -123,7 +123,9 @@ test("gridNote returns empty string for null and includes display colors, ranges
   assert.match(note, /16 cols x 12 rows/);
   assert.match(note, /Display 1 \(primary\) \[cyan grid\]: cells 1-192/);
   assert.match(note, /Display 2 \[amber grid\]: cells 193-384/);
+  assert.match(note, /Pass BOTH cell=<number>/);
   assert.match(note, /never invent generic labels/);
+  assert.match(note, /ALREADY open in the active pane/);
 });
 
 test("buildGrid supports explicit cols/rows overrides up to 64x32", () => {

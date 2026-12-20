@@ -182,7 +182,7 @@ const taskFiles = new TaskFiles((name) => app.getPath(name));
 const { Numbers, numberCommand } = require("./controls/numbers");
 const { platformAccess } = require("./controls/platform");
 const { pointTarget } = require("./controls/map");
-const { closeLabelWorker, readWords } = require("./pointing");
+const { closeLabelWorker, readWords, readCropWords } = require("./pointing");
 const { romanize } = require("./hinglish");
 const { isWorkflow, managesWorkflows, workflow } = require("./workflows");
 const {
@@ -598,7 +598,8 @@ const guard = new Guard({
   },
   showLabel: mark,
   read: () => media("frame"),
-  readText: (frame, signal) => readWords(frame, signal),
+  readText: (frame, signal, point) =>
+    point ? readCropWords(frame, point, signal) : readWords(frame, signal),
   activeWindow: () => driver.active?.(),
   front: frontApp,
   approve: async (proposal) => {
@@ -2118,26 +2119,61 @@ async function execute(steps, localOnly, resolveStep, expectedWindow) {
         const grid = currentGrid();
         const resolved = grid && resolveCell(grid, s.cell, s.pos);
         if (!resolved) throw Error("Invalid grid cell.");
-        s = { ...s, x: resolved.x, y: resolved.y };
+        const hasRawXY = Number.isFinite(s.x) && Number.isFinite(s.y);
+        const rawXY = hasRawXY
+          ? { x: Math.round(s.x), y: Math.round(s.y) }
+          : null;
+        let chosenCell = resolved.cell;
+        if (hasRawXY) {
+          const xyCell = cellAt(grid, s.x, s.y);
+          const agrees =
+            xyCell &&
+            xyCell.displayIndex === resolved.cell.displayIndex &&
+            Math.abs(xyCell.row - resolved.cell.row) <= 1 &&
+            Math.abs(xyCell.col - resolved.cell.col) <= 1;
+          if (agrees) {
+            if (s.pos && s.pos !== "c") {
+              s = { ...s, x: resolved.x, y: resolved.y };
+              chosenCell = resolved.cell;
+            } else {
+              chosenCell = xyCell;
+            }
+          } else {
+            s = {
+              ...s,
+              altPoint: {
+                x: resolved.x,
+                y: resolved.y,
+                cell: resolved.cell.id,
+              },
+            };
+            chosenCell = xyCell || resolved.cell;
+          }
+        } else {
+          s = { ...s, x: resolved.x, y: resolved.y };
+        }
         debugSelectedCell = {
-          id: resolved.cell.id,
-          displayIndex: resolved.cell.displayIndex,
-          row: resolved.cell.row,
-          col: resolved.cell.col,
-          left: resolved.cell.left,
-          top: resolved.cell.top,
-          width: resolved.cell.width,
-          height: resolved.cell.height,
+          id: chosenCell.id,
+          displayIndex: chosenCell.displayIndex,
+          row: chosenCell.row,
+          col: chosenCell.col,
+          left: chosenCell.left,
+          top: chosenCell.top,
+          width: chosenCell.width,
+          height: chosenCell.height,
         };
         debug.log("grid_resolve", {
           step: debugStep,
           cell: s.cell,
-          display: resolved.cell.displayIndex + 1,
-          row: resolved.cell.row,
-          col: resolved.cell.col,
+          effectiveCell: chosenCell.id,
+          display: chosenCell.displayIndex + 1,
+          row: chosenCell.row,
+          col: chosenCell.col,
           pos: s.pos || "c",
-          x: resolved.x,
-          y: resolved.y,
+          rawXY,
+          cellXY: { x: resolved.x, y: resolved.y },
+          x: Math.round(s.x),
+          y: Math.round(s.y),
         });
       } else if (a.includes("click") && s.x != null && s.y != null) {
         const grid = currentGrid();
@@ -2341,6 +2377,21 @@ async function execute(steps, localOnly, resolveStep, expectedWindow) {
         // shift it to a neighbouring control with a similar name.
         if (!(resolveStep && s.visualOnly)) s = await guard.aim(s);
         if (token !== epoch) throw Error("Cancelled");
+        if (debug.enabled && Number.isFinite(s.x) && Number.isFinite(s.y)) {
+          const landed = cellAt(currentGrid(), s.x, s.y);
+          if (landed) {
+            debugSelectedCell = {
+              id: landed.id,
+              displayIndex: landed.displayIndex,
+              row: landed.row,
+              col: landed.col,
+              left: landed.left,
+              top: landed.top,
+              width: landed.width,
+              height: landed.height,
+            };
+          }
+        }
         if (
           debugIntended &&
           (Math.round(s.x) !== debugIntended.x ||
@@ -2352,6 +2403,7 @@ async function execute(steps, localOnly, resolveStep, expectedWindow) {
           step: debugStep,
           intended: debugIntended,
           snapped: debugSnapped || { x: s.x, y: s.y },
+          ocrVerified: !!s.ocrVerified,
           target: s.target,
         });
       }
@@ -2489,6 +2541,7 @@ async function execute(steps, localOnly, resolveStep, expectedWindow) {
         const feedback = await guard.after(
           s,
           index < steps.length - 1 || !!planProgress?.running,
+          { nextAction: steps[index + 1]?.action },
         );
         if (feedback) result = [result, feedback].filter(Boolean).join(" ");
         if (debug.enabled) {

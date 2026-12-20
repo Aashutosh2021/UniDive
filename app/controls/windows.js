@@ -58,6 +58,7 @@ public sealed class ActiveWindow {
   delegate bool EnumWindowsProc(IntPtr hwnd, IntPtr lParam);
   [DllImport("user32.dll")] static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, IntPtr lParam);
   [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr window, out WinRect rect);
+  [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr hwnd, int dwAttribute, out int pvAttribute, int cbAttribute);
   struct Pixel { public int x, y; }
   struct WinRect { public int left, top, right, bottom; }
 
@@ -70,6 +71,7 @@ public sealed class ActiveWindow {
   readonly TreeWalker walker = TreeWalker.ControlViewWalker;
   readonly Stopwatch timer = Stopwatch.StartNew();
   int remaining = 512;
+  int walkLimitMs = 600;
   AutomationElement target;
 
   static string Identity(AutomationElement element, string prefix) {
@@ -133,12 +135,14 @@ public sealed class ActiveWindow {
     var candidates = new List<KeyValuePair<IntPtr, int>>();
     var seenHwnd = new HashSet<IntPtr>();
     Action<IntPtr> addCandidate = (hwnd) => {
-      if (hwnd == IntPtr.Zero || candidates.Count >= 7) return;
+      if (hwnd == IntPtr.Zero || candidates.Count >= 10) return;
       var rootHwnd = GetAncestor(hwnd, 2 /* GA_ROOT */);
       if (rootHwnd == IntPtr.Zero || !seenHwnd.Add(rootHwnd)) return;
       int pid;
       if (GetWindowThreadProcessId(rootHwnd, out pid) == 0 || self <= 0 || pid <= 0 || pid == self) return;
       if (!IsWindowVisible(rootHwnd) || !IsWindowEnabled(rootHwnd) || IsIconic(rootHwnd)) return;
+      int cloaked;
+      if (DwmGetWindowAttribute(rootHwnd, 14, out cloaked, 4) == 0 && cloaked != 0) return;
       WinRect rect;
       if (!GetWindowRect(rootHwnd, out rect)) return;
       if (rect.right - rect.left < 120 || rect.bottom - rect.top < 80) return;
@@ -147,7 +151,7 @@ public sealed class ActiveWindow {
     addCandidate(GetForegroundWindow());
     EnumWindows((hwnd, _) => {
       addCandidate(hwnd);
-      return candidates.Count < 7;
+      return candidates.Count < 10;
     }, IntPtr.Zero);
     ActiveWindow primary = null;
     var seenIds = new HashSet<string>();
@@ -156,16 +160,18 @@ public sealed class ActiveWindow {
         try {
           var w = new ActiveWindow(self, entry.Key, entry.Value);
           w.remaining = 260;
+          w.walkLimitMs = 300;
           w.Walk();
           foreach (var row in w.controls) seenIds.Add(row.id);
           primary = w;
         } catch {}
         continue;
       }
-      if (primary.controls.Count >= 96 || primary.timer.ElapsedMilliseconds >= 850) break;
+      if (primary.controls.Count >= 96 || primary.timer.ElapsedMilliseconds >= 1500) break;
       try {
         var w = new ActiveWindow(self, entry.Key, entry.Value);
         w.remaining = 180;
+        w.walkLimitMs = 220;
         w.Walk();
         foreach (var row in w.controls) {
           if (primary.controls.Count >= 96) break;
@@ -363,7 +369,7 @@ public sealed class ActiveWindow {
   }
 
   bool Done() {
-    return remaining <= 0 || timer.ElapsedMilliseconds >= 600 || controls.Count >= 96;
+    return remaining <= 0 || timer.ElapsedMilliseconds >= walkLimitMs || controls.Count >= 96;
   }
 
   public void Walk() { Visit(root, 0); }

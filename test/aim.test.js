@@ -604,6 +604,118 @@ test("Guard.aim falls back to local OCR when UIA finds no matching control", asy
   });
   assert.equal(aimed.x, 406);
   assert.equal(aimed.y, 911);
+  assert.equal(aimed.ocrVerified, true);
+});
+
+test("Guard.aim probes altPoint via OCR when primary point has no match", async () => {
+  const probed = [];
+  const guard = new Guard({
+    bounds: () => ({ x: 0, y: 0, width: 3456, height: 1080 }),
+    access: new Access(
+      {
+        snapshot: () => ({ window: "w1", controls: [] }),
+        press: () => false,
+        matches: () => true,
+      },
+      120,
+    ),
+    read: async () => "frame",
+    readText: async (_frame, _signal, pt) => {
+      probed.push(pt);
+      if (pt.x !== 650) return { width: 2880, height: 900, words: [] };
+      return {
+        width: 2880,
+        height: 900,
+        words: [
+          {
+            text: "Kumar",
+            confidence: 0.96,
+            flags: 0,
+            rect: { left: 1730, top: 215, right: 1790, bottom: 235 },
+          },
+          {
+            text: "Ravi",
+            confidence: 0.96,
+            flags: 2,
+            rect: { left: 1796, top: 215, right: 1840, bottom: 235 },
+          },
+        ],
+      };
+    },
+    patchMatches: () => true,
+    approve: async () => true,
+    showLabel: () => {},
+    delay: async () => {},
+  });
+  await guard.observe("frame");
+  const aimed = await guard.aim({
+    action: "click",
+    x: 958,
+    y: 33,
+    altPoint: { x: 650, y: 250, cell: 244 },
+    target: "Kumar Ravi",
+  });
+  assert.deepEqual(probed, [
+    { x: 958, y: 33 },
+    { x: 650, y: 250 },
+  ]);
+  assert.equal(aimed.ocrVerified, true);
+  assert.equal(aimed.x, 620);
+  assert.equal(aimed.y, 250);
+});
+
+test("Guard.after confirms OCR-verified and window-activating clicks while keeping retry protection", async () => {
+  let active = "win1";
+  const guard = new Guard({
+    bounds: () => bounds,
+    access: new Access(
+      {
+        snapshot: () => ({ window: active, controls: [] }),
+        press: () => false,
+        matches: () => true,
+      },
+      120,
+    ),
+    read: async () => "same-frame",
+    patchMatches: () => true,
+    activeWindow: () => active,
+    approve: async () => true,
+    showLabel: () => {},
+    delay: async () => {},
+    reviewMode: () => "never",
+  });
+
+  // 1) OCR-verified click on unchanged frame -> confirmed, retry still armed.
+  guard.observation = { frame: "same-frame", map: [], window: "win1" };
+  const ocrStep = {
+    action: "click",
+    x: 730,
+    y: 722,
+    target: "Type a message",
+    ocrVerified: true,
+  };
+  await guard.before(ocrStep, async () => {});
+  const ocrRes = await guard.after(ocrStep, true, { nextAction: "type" });
+  assert.match(ocrRes, /screen changed/);
+  assert.equal(guard.unverifiedClick, false);
+  assert.ok(guard.retry);
+
+  // 2) Clicking unfocused second-monitor window switches activeWindow -> confirmed.
+  guard.reset();
+  guard.observation = { frame: "same-frame", map: [], window: "win1" };
+  active = "win2";
+  const winStep = { action: "click", x: 650, y: 250 };
+  const winRes = await guard.after(winStep, false);
+  assert.match(winRes, /screen changed/);
+  assert.equal(guard.unverifiedClick, false);
+
+  // 3) Unnamed blind click on unchanged frame -> still unverified.
+  guard.reset();
+  guard.observation = { frame: "same-frame", map: [], window: "win2" };
+  const blindStep = { action: "click", x: 500, y: 500 };
+  const blindRes = await guard.after(blindStep, false);
+  assert.match(blindRes, /No visible change/);
+  assert.equal(guard.unverifiedClick, true);
 });
 
 test("hands-free recheck skips pixel hover check without target but still catches window changes and reviewed clicks", async () => {

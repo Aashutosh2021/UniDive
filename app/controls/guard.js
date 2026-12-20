@@ -379,25 +379,64 @@ class Guard {
         }
       }
     }
+    if (
+      !found?.named &&
+      step.altPoint &&
+      Number.isFinite(step.altPoint.x) &&
+      Number.isFinite(step.altPoint.y)
+    ) {
+      const altStep = { ...step, x: step.altPoint.x, y: step.altPoint.y };
+      const altFound = aim(items, altStep, bounds);
+      if (altFound?.named) {
+        found = altFound;
+      } else if (bounds.toPhysical) {
+        const altDip = {
+          x: bounds.x + Math.round((altStep.x * bounds.width) / 1000),
+          y: bounds.y + Math.round((altStep.y * bounds.height) / 1000),
+        };
+        const altSnap = await this.access.run("nearby", {
+          point: bounds.toPhysical(altDip),
+          radius: 420,
+        });
+        signal.throwIfAborted();
+        if (altSnap) {
+          const altItems = controlMap(altSnap, bounds);
+          const altNear = aim(altItems, altStep, bounds);
+          if (altNear?.named) {
+            found = altNear;
+            items = altItems;
+            observation.map = Promise.resolve(altItems);
+          }
+        }
+      }
+    }
     if (!found?.named && step.target && this.readText && observation.frame) {
       try {
-        const ocr = await (observation.ocr ??= this.readText(
-          observation.frame,
-          signal,
-        ));
-        signal.throwIfAborted();
-        const ocrHit =
-          ocr &&
-          matchNearbyLabel(
-            ocr.words,
-            step.target,
-            step,
-            bounds,
-            ocr.width,
-            ocr.height,
-            { allowGlobal: true },
-          );
-        if (ocrHit) return { ...step, x: ocrHit.x, y: ocrHit.y };
+        const probes = [
+          { x: step.x, y: step.y },
+          ...(step.altPoint &&
+          Number.isFinite(step.altPoint.x) &&
+          Number.isFinite(step.altPoint.y)
+            ? [{ x: step.altPoint.x, y: step.altPoint.y }]
+            : []),
+        ];
+        for (const pt of probes) {
+          const ocr = await this.readText(observation.frame, signal, pt);
+          signal.throwIfAborted();
+          const ocrHit =
+            ocr &&
+            matchNearbyLabel(
+              ocr.words,
+              step.target,
+              pt,
+              bounds,
+              ocr.width,
+              ocr.height,
+              { allowGlobal: true },
+            );
+          if (ocrHit)
+            return { ...step, x: ocrHit.x, y: ocrHit.y, ocrVerified: true };
+        }
       } catch {}
     }
     if (this.reviewMode() === "never" && step.target && !found?.named) {
@@ -559,12 +598,7 @@ class Guard {
       return { reviewed };
     // A target must still look as it did in the proposal after confirmation.
     // This also protects unlabelled controls and apps with no accessibility API.
-    if (
-      click ||
-      reviewed ||
-      this.reviewMode() !== "never" ||
-      step.action !== "type"
-    ) {
+    if (click || reviewed || this.reviewMode() !== "never") {
       const now = await this.read();
       signal.throwIfAborted();
       if (!this.patchMatches(frame, now, step)) {
@@ -711,7 +745,7 @@ class Guard {
     this.retry = this.attempt;
     this.observation = this.cached = null;
   }
-  async after(step, more) {
+  async after(step, more, options = {}) {
     if (!mutates(step)) return "";
     // Any other input can send the words or open another conversation.
     if (!["type", "scroll"].includes(step.action)) this.typed = null;
@@ -754,13 +788,29 @@ class Guard {
       if (!same) frame = await next();
     }
     signal.throwIfAborted();
+    const pixelSame = same;
+    const nowWindow = this.activeWindow();
+    if (same && local && !goal) {
+      const windowActivated =
+        Boolean(observation.window) &&
+        Boolean(nowWindow) &&
+        nowWindow !== observation.window;
+      const inputOrVerifiedTarget =
+        Boolean(step.target) &&
+        (step.ocrVerified === true ||
+          (options.nextAction === "type" &&
+            /\b(?:type|message|search|find|input|write|reply|prompt|address|box|field|chat)\b/i.test(
+              step.target,
+            )));
+      if (windowActivated || inputOrVerifiedTarget) same = false;
+    }
     this.unverified = same;
     this.unverifiedClick = same && local;
-    this.retry = this.unverified ? this.attempt : null;
+    this.retry = pixelSame ? this.attempt : null;
     this.cached = { frame, at: performance.now() };
     // Another complete call can arrive in this same model response.
     // Keep its baseline, but never reuse the previous control identities.
-    this.observation = { frame, map: null, window: this.activeWindow() };
+    this.observation = { frame, map: null, window: nowWindow };
     return this.unverified
       ? (local ? uncertainClick : uncertain) +
           (more ? " Remaining actions were skipped." : "")
