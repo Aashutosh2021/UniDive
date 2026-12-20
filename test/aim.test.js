@@ -390,3 +390,41 @@ test("controlMap and aim keep and snap to a WhatsApp listitem chat row", () => {
   assert.equal(aimed.item.target.control.id, row.id);
   assert.deepEqual(pixels(aimed), { x: 200, y: 256 });
 });
+
+test("hands-free recheck skips pixel hover check without target but still catches window changes and reviewed clicks", async () => {
+  let win = "w1";
+  const guard = new Guard({
+    reviewMode: () => "never",
+    patchMatches: () => false,
+    activeWindow: () => win,
+    read: async () => "frame-2",
+    bounds: () => bounds,
+    access: new Access(
+      { snapshot: () => null, matches: () => false, press: () => false },
+      120,
+    ),
+  });
+  guard.observation = { frame: "frame-1", map: null, window: "w1" };
+  await guard.recheck(
+    { target: null, frame: "frame-1", reviewed: false },
+    at(200, 250),
+    { x: 200, y: 250 },
+  );
+  await assert.rejects(
+    guard.recheck(
+      { target: null, frame: "frame-1", reviewed: true },
+      at(200, 250),
+      { x: 200, y: 250 },
+    ),
+    (e) => e.changed === true,
+  );
+  win = "w2";
+  await assert.rejects(
+    guard.recheck(
+      { target: null, frame: "frame-1", reviewed: false },
+      at(200, 250),
+      { x: 200, y: 250 },
+    ),
+    (e) => e.changed === true,
+  );
+});

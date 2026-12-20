@@ -406,12 +406,29 @@ public sealed class ActiveWindow {
     }
   }
 
-  public void Probe(int x, int y) {
+  public void Probe(int x, int y, bool requireInvoke = false) {
     var hit = Hit(x, y);
     if (hit == null) return;
     if (Role(hit.Current.ControlType) == null) {
-      hit = Under(hit, x, y);
-      if (hit == null) return;
+      var child = Under(hit, x, y);
+      if (child != null) {
+        hit = child;
+      } else {
+        var pt = new Point(x, y);
+        var cur = hit;
+        AutomationElement matched = null;
+        for (int i = 0; i < 8 && cur != null; i++) {
+          cur = walker.GetParent(cur);
+          if (cur == null || Automation.Compare(cur, root)) break;
+          var info = cur.GetUpdatedCache(cache).Cached;
+          if (Role(info.ControlType) != null && !info.BoundingRectangle.IsEmpty && info.BoundingRectangle.Contains(pt)) {
+            matched = cur;
+            break;
+          }
+        }
+        if (matched == null) return;
+        hit = matched;
+      }
     }
     var node = hit.GetUpdatedCache(cache);
     var ancestor = node;
@@ -421,7 +438,7 @@ public sealed class ActiveWindow {
       if (ancestor != null && Automation.Compare(ancestor, root)) {
         var row = Read(node);
         object pattern;
-        if (row != null && (row.role != "button" ||
+        if (row != null && (!requireInvoke || row.role != "button" ||
             node.TryGetCurrentPattern(InvokePattern.Pattern, out pattern))) {
           target = node;
           controls.Add(row);
@@ -509,7 +526,7 @@ if ($request.window -and !$request.press) {
 $view = [ActiveWindow]::new($request.self)
 if ($request.window) {
   if ($request.window -cne $view.window) { exit 1 }
-  $view.Probe($request.x, $request.y)
+  $view.Probe($request.x, $request.y, [bool]$request.press)
 } else {
   $view.Walk()
 }

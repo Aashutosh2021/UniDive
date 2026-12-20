@@ -604,6 +604,10 @@ class Guard {
       // Windows verified the same control at the actual click point. Hover
       // effects from our own cursor can change its pixels without moving it.
       if (point) return;
+    } else if (!reviewed && this.reviewMode() === "never" && point) {
+      // Hover highlights triggered by moving the cursor onto a row or button
+      // would false-fail a pixel check; before() already verified the patch.
+      return;
     }
     signal.throwIfAborted();
     const now = await this.read();

@@ -4131,6 +4131,7 @@ else
     if (!waylandOnly)
       config = {
         slow: true,
+        smartMouse: false,
         ...config,
         onboarded: true,
         reviewMode: config.reviewMode || "never",
