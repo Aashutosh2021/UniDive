@@ -4,16 +4,13 @@
     <meta charset="utf-8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; style-src 'self'; script-src 'self'"
+      content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'"
     />
     <link rel="stylesheet" href="pulse.css" />
   </head>
   <body>
     <main id="card">
-      <svg viewBox="0 0 32 32" aria-hidden="true">
-        <path d="M1 27 13 4Q16 -1 19 4L31 27 17 21 10 25 16 11 7 27Z" />
-        <circle cx="16" cy="27" r="2" />
-      </svg>
+      <img class="logo" src="unidive.svg" alt="" aria-hidden="true" />
       <div>
         <b><i id="dot"></i><span id="title">UniDive</span></b>
         <span id="event"></span>

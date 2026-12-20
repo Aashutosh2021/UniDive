@@ -1,8 +1,14 @@
-# UniDive
+<p align="center">
+  <img src="media/unidive-logo.png" alt="UniDive Logo" width="140" height="140" />
+</p>
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Node](https://img.shields.io/badge/node-%3E%3D22.13.0-339933.svg)](package.json)
-[![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS-0078D4.svg)](#requirements)
+<h1 align="center">UniDive</h1>
+
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT" /></a>
+  <a href="package.json"><img src="https://img.shields.io/badge/node-%3E%3D22.13.0-339933.svg" alt="Node >= 22.13.0" /></a>
+  <a href="#requirements"><img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS-0078D4.svg" alt="Platform: Windows | macOS" /></a>
+</p>
 
 **UniDive** is a dual-screen, grid-guided voice and desktop copilot for Windows and macOS built with Electron. It stitches multiple displays into a single normalized coordinate space, overlays a readable numbered grid (`16×12` per display), and combines AI vision with cross-display Windows UI Automation (UIA) and 2× cropped local OCR to click, type, manage windows, and automate workflows across monitors.
 

@@ -122,9 +122,11 @@ svg {
   stroke-linejoin: round;
   stroke-width: 1.7;
 }
-strong svg {
+strong svg,
+strong img {
   width: 27px;
   height: 27px;
+  flex: none;
 }
 aside button {
   width: 100%;

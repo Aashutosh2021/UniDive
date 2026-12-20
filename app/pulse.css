@@ -69,7 +69,8 @@ body {
   opacity: 1;
   transform: none;
 }
-svg {
+svg,
+.logo {
   flex: none;
   width: 22px;
   height: 22px;
