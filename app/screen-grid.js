@@ -1,7 +1,7 @@
 const { desktopBounds } = require("./display-source");
 
-const DEFAULT_COLS = 8;
-const DEFAULT_ROWS = 6;
+const DEFAULT_COLS = 12;
+const DEFAULT_ROWS = 8;
 const POS_FACTORS = {
   tl: [0.2, 0.2],
   t: [0.5, 0.2],
@@ -14,15 +14,15 @@ const POS_FACTORS = {
   br: [0.8, 0.8],
 };
 
-// Build numbered per-display grids inside the stitched 0..1000 union space.
-// Display 1 gets cells 1..48, Display 2 gets 49..96, etc.
+// Build numbered per-display grids sorted left-to-right inside the stitched 0..1000 union space.
+// Leftmost display gets cells 1..96, next display gets 97..192, etc.
 function buildGrid(
   displays = [],
   { cols = DEFAULT_COLS, rows = DEFAULT_ROWS } = {},
 ) {
-  const valid = (Array.isArray(displays) ? displays : []).filter(
-    (d) => d?.bounds && d.bounds.width > 0 && d.bounds.height > 0,
-  );
+  const valid = (Array.isArray(displays) ? displays : [])
+    .filter((d) => d?.bounds && d.bounds.width > 0 && d.bounds.height > 0)
+    .sort((a, b) => a.bounds.x - b.bounds.x || a.bounds.y - b.bounds.y);
   if (!valid.length) return null;
   const union = desktopBounds(valid);
   if (!union || union.width <= 0 || union.height <= 0) return null;
@@ -108,7 +108,7 @@ function gridNote(grid, primaryId) {
     const role = d.id === primaryId ? " (primary)" : "";
     return `Display ${d.index + 1}${role}: cells ${d.startCell}-${d.endCell}`;
   });
-  return `Numbered grid overlay is drawn on screenshots (${ranges.join("; ")}). For clicks, prefer passing cell (the badge number shown in the cell's top-left corner) plus optional pos (c=center, tl/t/tr/l/r/bl/b/br) and target (the button/label name) so UniDive snaps accurately. Raw 0-1000 x, y coordinates are still allowed.`;
+  return `Numbered grid overlay is drawn left-to-right on screenshots (${ranges.join("; ")}). Each number badge sits in the TOP-LEFT corner of its OWN cell—never pick the cell below a button. For clicks, prefer passing cell (the exact badge inside the box containing the element) plus optional pos (c=center, tl/t/tr/l/r/bl/b/br) and target (the button/label name). Raw 0-1000 x, y coordinates are still allowed.`;
 }
 
 module.exports = {

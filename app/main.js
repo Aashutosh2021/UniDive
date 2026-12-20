@@ -1498,6 +1498,7 @@ async function capture() {
 // recent frames, so before/after comparisons leave it out.
 const pointerAreas = new Map();
 const cleanFrames = new Map();
+let debugSavedDir = null;
 function pointerArea() {
   if (compositor) return null;
   const p = screen.getCursorScreenPoint(),
@@ -1541,15 +1542,20 @@ async function media(kind, arg) {
     while (pointerAreas.size > 24)
       pointerAreas.delete(pointerAreas.keys().next().value);
     if (debug.enabled) {
-      if (typeof raw === "string") debug.saveImage("01_before_normal.jpg", raw);
-      debug.saveImage("02_ai_with_grid.jpg", frame);
-      debug.log("grid_frame", {
-        displays: arg?.grid?.displays?.map((d) => ({
-          id: d.id,
-          range: `${d.startCell}-${d.endCell}`,
-          bounds: d.bounds,
-        })),
-      });
+      const dir = debug.currentDir();
+      if (!arg?.background || dir !== debugSavedDir) {
+        debugSavedDir = dir;
+        if (typeof raw === "string")
+          debug.saveImage("01_before_normal.jpg", raw);
+        debug.saveImage("02_ai_with_grid.jpg", frame);
+        debug.log("grid_frame", {
+          displays: arg?.grid?.displays?.map((d) => ({
+            id: d.id,
+            range: `${d.startCell}-${d.endCell}`,
+            bounds: d.bounds,
+          })),
+        });
+      }
     }
     return frame;
   }
@@ -2222,7 +2228,8 @@ async function execute(steps, localOnly, resolveStep, expectedWindow) {
         return await minimizeAll({ check: ensure });
       }
       let launched = false;
-      if (a === "new_tab") {
+      const tabAction = a === "close_tab" || a === "new_tab";
+      if (tabAction) {
         await check();
         tabReader?.prepare();
         const front = browserName(frontApp()?.id);
@@ -2244,8 +2251,12 @@ async function execute(steps, localOnly, resolveStep, expectedWindow) {
           await check();
           if (previous) {
             if (!(await desktop().focus(previous)))
-              throw Error("Bring the browser to the front to open a tab.");
-          } else {
+              throw Error(
+                a === "close_tab"
+                  ? "Bring the browser to the front to close a tab."
+                  : "Bring the browser to the front to open a tab.",
+              );
+          } else if (a === "new_tab") {
             const target = s.browser || (mac ? "safari" : "chrome");
             await openProgram(target === "safari" ? "browser" : target);
             launched = true;
@@ -2264,7 +2275,6 @@ async function execute(steps, localOnly, resolveStep, expectedWindow) {
           }
         }
       }
-      const tabAction = a === "close_tab" || a === "new_tab";
       const tabWindow = tabAction && driver.active?.();
       const browser = tabAction && browserName(frontApp()?.id);
       if (tabAction && (!browser || (s.browser && s.browser !== browser)))
@@ -2341,8 +2351,17 @@ async function execute(steps, localOnly, resolveStep, expectedWindow) {
         : null;
       if (expectedWindow && target !== expectedWindow)
         throw Error("Paused · You took control");
-      if (keys && observedWindow && target !== observedWindow)
-        throw new Changed();
+      if (keys && observedWindow && target !== observedWindow) {
+        if (
+          index > 0 &&
+          steps[index - 1]?.action?.includes("click") &&
+          target
+        ) {
+          if (guard.observation) guard.observation.window = target;
+        } else {
+          throw new Changed();
+        }
+      }
       const field =
         keys && process.platform === "win32" ? driver.focusedControl?.() : null;
       const checkKeys = async () => {
@@ -3496,7 +3515,7 @@ function connect(voiceSession = false) {
       const count = reviewCount();
       const grid = currentGrid();
       const frame = grid
-        ? await media("frame", { grid })
+        ? await media("frame", { grid, background: background === true })
         : (background !== true && guard.takeFrame()) || (await media("frame"));
       return token === epoch && count === reviewCount() && !reviewing()
         ? frame

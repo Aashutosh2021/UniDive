@@ -71,6 +71,20 @@ test("close chords never enable arbitrary function keys", () => {
     assert.throws(() => validate([{ action: "close_tab", text }]));
   assert.throws(() => validate([{ action: "press", text: "alt+f4" }]));
 });
+
+test("plain close_tab titles normalize to title: while invalid targets still throw", () => {
+  assert.deepEqual(validate([{ action: "close_tab", text: "unit IV" }]), [
+    { action: "close_tab", text: "title:unit IV" },
+  ]);
+  for (const text of [
+    "count:0",
+    "index:-1",
+    "title:",
+    "all and click",
+    "__proto__",
+  ])
+    assert.throws(() => validate([{ action: "close_tab", text }]));
+});
 function strip() {
   return ["Inbox", "UniDive", "Inbox", "Docs"].map((name, id) => ({
     name,

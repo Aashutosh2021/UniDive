@@ -15,11 +15,23 @@ function browserName(id) {
 
 function validateTab(step) {
   step.text ??= "current";
+  const validPattern =
+    /^(?:current|others|all|left|right|last|(?:index|count):[1-9]\d{0,2}|title:[^\p{C}]{1,100})$/u;
+  if (typeof step.text === "string" && !validPattern.test(step.text)) {
+    const trimmed = step.text.trim();
+    if (
+      trimmed.length >= 1 &&
+      trimmed.length <= 100 &&
+      !/[\p{C}:]/u.test(trimmed) &&
+      !trimmed.startsWith("_") &&
+      !/\b(?:and|or)\b/i.test(trimmed)
+    ) {
+      step.text = "title:" + trimmed;
+    }
+  }
   if (
     typeof step.text !== "string" ||
-    !/^(?:current|others|all|left|right|last|(?:index|count):[1-9]\d{0,2}|title:[^\p{C}]{1,100})$/u.test(
-      step.text,
-    ) ||
+    !validPattern.test(step.text) ||
     (step.browser !== undefined && !Object.hasOwn(browsers, step.browser))
   )
     throw Error("Invalid browser tab target");

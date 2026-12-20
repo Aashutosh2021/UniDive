@@ -190,6 +190,8 @@ test("chat and long click phrases hand off to AI while short direct labels stay 
     "click on Rahul's chat in WhatsApp",
     "click on the chat with Priya",
     "click on a very long button label with five words",
+    "Click on typing area.",
+    "click on search bar",
   ])
     assert.equal(parse(text), undefined, text);
   assert.equal(parse("click Connect")?.kind, "target");
