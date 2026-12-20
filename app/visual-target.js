@@ -135,6 +135,29 @@ async function identify(guard, task, step, check, smart, note, expected) {
       if (findLabel(items, { label: step.target })) return step;
       if (items.some((c) => findLabel([c], { label: step.target })))
         throw Error("Multiple controls have that name.");
+      if (typeof guard.desktopMap === "function") {
+        const deskItems = await guard.desktopMap();
+        same();
+        const deskMatch = findLabel(deskItems, { label: step.target });
+        if (
+          deskMatch &&
+          hit(deskItems, deskMatch.x, deskMatch.y) === deskMatch
+        ) {
+          await guard.select(deskMatch);
+          same();
+          return {
+            ...step,
+            target: deskMatch.name,
+            x: deskMatch.x,
+            y: deskMatch.y,
+          };
+        }
+        if (
+          !deskMatch &&
+          deskItems.some((c) => findLabel([c], { label: step.target }))
+        )
+          throw Error("Multiple controls have that name.");
+      }
       if (!smart) return step;
       if (pass) {
         note("Checking the label at 2× zoom");

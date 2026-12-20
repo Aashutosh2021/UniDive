@@ -48,6 +48,129 @@ function matchLabel(words, target, width, height) {
   return matches.length === 1 ? matches[0] : null;
 }
 
+// Region-scoped OCR fallback when UIA has no matching control near a click.
+// Matches exact lines, contiguous word spans inside a line, or strong
+// multi-word prefix/token overlap within reach of the intended click point.
+function matchNearbyLabel(
+  words,
+  target,
+  point,
+  bounds,
+  width,
+  height,
+  options = {},
+) {
+  if (
+    !Array.isArray(words) ||
+    !words.length ||
+    typeof target !== "string" ||
+    !Number.isFinite(point?.x) ||
+    !Number.isFinite(point?.y) ||
+    !bounds?.width ||
+    !bounds?.height ||
+    !width ||
+    !height
+  )
+    return null;
+  const clean = (text) =>
+    text
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, " ")
+      .trim();
+  const full = clean(target).replace(/^the /, "");
+  const stripped = full.replace(
+    / (?:button|tab|link|chat|row|item|option|box|field|input|icon|bar|area)$/,
+    "",
+  );
+  if (stripped.length < 2 || /[^\x00-\x7f]/.test(target)) return null;
+  const targetTokens = stripped.split(" ").filter((w) => w.length >= 2);
+  const sx = bounds.width / 1000;
+  const sy = bounds.height / 1000;
+  const px = point.x * sx;
+  const py = point.y * sy;
+  const reach = Math.min(320, 0.15 * Math.max(bounds.width, bounds.height));
+  const candidates = [];
+  const globalCandidates = [];
+  const pushSpan = (span, score) => {
+    if (!span.length) return;
+    const avgConf =
+      span.reduce((sum, w) => sum + (w.confidence ?? 1), 0) / span.length;
+    if (avgConf < 0.65) return;
+    const rects = span.map((w) => w.rect);
+    const x = Math.round((500 * (rects[0].left + rects.at(-1).right)) / width);
+    const y = Math.round(
+      (500 *
+        (Math.min(...rects.map((r) => r.top)) +
+          Math.max(...rects.map((r) => r.bottom)))) /
+        height,
+    );
+    if (x < 0 || x > 1000 || y < 0 || y > 1000) return;
+    const dist = Math.hypot(x * sx - px, y * sy - py);
+    if (dist <= reach) candidates.push({ x, y, score, dist });
+    else if (options.allowGlobal && score >= 2 && avgConf >= 0.72)
+      globalCandidates.push({ x, y, score, dist });
+  };
+  let line = [];
+  for (const word of words) {
+    const text = clean(word.text || "");
+    if (text) line.push({ ...word, text });
+    if (!(word.flags & 2)) continue;
+    if (line.length) {
+      const lineText = line.map((w) => w.text).join(" ");
+      if (lineText === full || lineText === stripped) {
+        pushSpan(line, 3);
+      } else {
+        const needle = stripped.split(" ");
+        let matched = false;
+        if (needle.length >= 1 && needle.length <= line.length) {
+          for (let i = 0; i <= line.length - needle.length; i++) {
+            let ok = true;
+            for (let j = 0; j < needle.length; j++) {
+              if (line[i + j].text !== needle[j]) {
+                ok = false;
+                break;
+              }
+            }
+            if (ok) {
+              pushSpan(line.slice(i, i + needle.length), 2);
+              matched = true;
+            }
+          }
+        }
+        if (!matched && targetTokens.length >= 2) {
+          const lineWords = line.filter((w) => w.text.length >= 2);
+          const lineSet = new Set(lineWords.map((w) => w.text));
+          const uniqueTarget = [...new Set(targetTokens)];
+          const common = uniqueTarget.filter((w) => lineSet.has(w)).length;
+          const denom = Math.min(lineSet.size, uniqueTarget.length);
+          if (denom >= 2 && common >= 2 && common / denom >= 0.5) {
+            const matchedSpan = line.filter((w) =>
+              targetTokens.includes(w.text),
+            );
+            pushSpan(matchedSpan.length ? matchedSpan : line, 1);
+          }
+        }
+      }
+    }
+    line = [];
+  }
+  if (!candidates.length) {
+    if (!options.allowGlobal || !globalCandidates.length) return null;
+    globalCandidates.sort((a, b) => b.score - a.score || a.dist - b.dist);
+    const best = globalCandidates[0];
+    const sameTier = globalCandidates.filter((c) => c.score === best.score);
+    if (sameTier.length > 1 && sameTier[1].dist < 2 * sameTier[0].dist)
+      return null;
+    return { x: best.x, y: best.y };
+  }
+  candidates.sort((a, b) => b.score - a.score || a.dist - b.dist);
+  const best = candidates[0];
+  const sameTier = candidates.filter((c) => c.score === best.score);
+  if (sameTier.length > 1 && sameTier[1].dist - sameTier[0].dist < 4)
+    return null;
+  return { x: best.x, y: best.y };
+}
+
 function decodeFrame(frame) {
   const { nativeImage } = require("electron");
   const img = nativeImage.createFromDataURL(frame);
@@ -256,6 +379,7 @@ function readLabel(frame, target, signal, read = readWords) {
 
 module.exports = {
   matchLabel,
+  matchNearbyLabel,
   readWords,
   readLabel,
   LabelPool,

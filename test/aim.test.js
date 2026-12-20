@@ -338,7 +338,7 @@ test("resolveCell on Display 2 passed to Guard.aim snaps to a nearby Display 2 b
     toPhysical: (p) => p,
     toDip: (r) => r,
   };
-  const cellPoint = resolveCell(grid, 1500, "c");
+  const cellPoint = resolveCell(grid, 260, "c");
   const px = (cellPoint.x * wide.width) / 1000;
   const py = (cellPoint.y * wide.height) / 1000;
   // Button slightly offset from the cell center on Display 2.
@@ -389,6 +389,221 @@ test("controlMap and aim keep and snap to a WhatsApp listitem chat row", () => {
   const aimed = aim(mapped, at(120, 250, "Alice"), bounds);
   assert.equal(aimed.item.target.control.id, row.id);
   assert.deepEqual(pixels(aimed), { x: 200, y: 256 });
+});
+
+test("cleanName rejects newlines and bidi overrides while controlMap normalizes WhatsApp multiline listitem rows", () => {
+  const { cleanName } = require("../app/controls/map");
+  assert.equal(cleanName("a\nDelete"), "");
+  assert.equal(cleanName("Search\u202e"), "");
+
+  const waRow = control(
+    12,
+    "listitem",
+    "\u200eKumar Ravi 2\r\n12:42 am\r\nhttps://example.com\r\n9876543210\r\n20-masala",
+    40,
+    220,
+    320,
+    72,
+  );
+  const mapped = controlMap({ window: "wa", controls: [waRow] }, bounds);
+  assert.equal(mapped.length, 1);
+  assert.equal(mapped[0].name, "Kumar Ravi 2 12:42 am 20-masala");
+  // Fuzzy target with minor preview misread or trailing "chat" still snaps.
+  const fuzzy = aim(
+    mapped,
+    at(400, 260, "Kumar Ravi 2 12:42 AM 30 of masala"),
+    bounds,
+  );
+  assert.equal(fuzzy.item.target.control.id, waRow.id);
+  const chatAlias = aim(mapped, at(400, 260, "Kumar Ravi chat"), bounds);
+  assert.equal(chatAlias.item.target.control.id, waRow.id);
+  // 2+ word listitem prefix lookup works without relaxing button matching.
+  assert.equal(
+    findLabel(mapped, { label: "kumar ravi 2" })?.target.control.id,
+    waRow.id,
+  );
+  assert.equal(
+    findLabel([{ role: "button", name: "Save as" }], { label: "save" }),
+    null,
+  );
+});
+
+test("Guard.aim falls back to cross-display desktop UIA snapshot and preserves secondary win token", async () => {
+  const wide = {
+    x: 0,
+    y: 0,
+    width: 3456,
+    height: 1080,
+    toPhysical: (p) => p,
+    toDip: (r) => r,
+  };
+  const win1 = "1".repeat(64);
+  const win2 = "2".repeat(64);
+  const waRow = {
+    ...control(13, "listitem", "Kumar Ravi 2 12:42 am", 2000, 220, 320, 72),
+    win: win2,
+  };
+  const ideSearch = control(
+    14,
+    "tab",
+    "Code Search (Ctrl+Shift+F)",
+    10,
+    80,
+    40,
+    40,
+  );
+  const waSearch = {
+    ...control(15, "field", "Search", 2000, 100, 260, 36),
+    win: win2,
+  };
+  const guard = new Guard({
+    bounds: () => wide,
+    access: new Access(
+      {
+        snapshot: () => ({ window: win1, controls: [ideSearch] }),
+        desktop: () => ({
+          window: win1,
+          controls: [ideSearch, waRow, waSearch],
+        }),
+        press: () => false,
+        matches: () => true,
+      },
+      120,
+    ),
+    read: async () => "frame",
+    patchMatches: () => true,
+    approve: async () => true,
+    showLabel: () => {},
+    delay: async () => {},
+    reviewMode: () => "never",
+  });
+  await guard.observe("frame");
+  // Model mis-guessed Display 1 cell while looking for "Kumar Ravi" on Display 2.
+  const aimed = await guard.aim({
+    action: "click",
+    cell: 70,
+    x: 87,
+    y: 396,
+    target: "Kumar Ravi",
+  });
+  assert.equal(Math.round((aimed.x * wide.width) / 1000), 2160);
+  assert.equal(Math.round((aimed.y * wide.height) / 1000), 256);
+  const items = await guard.observation.map;
+  assert.equal(
+    items.find((i) => i.target.control.id === waRow.id).target.window,
+    win2,
+  );
+
+  // Exact-name "Search" (score 3) wins over partial "Code Search" (score 2) on desktop snapshot.
+  const searchAimed = await guard.aim({
+    action: "click",
+    x: 237,
+    y: 604,
+    target: "Search",
+  });
+  assert.ok(Math.abs((searchAimed.x * wide.width) / 1000 - 2130) <= 2);
+  assert.ok(Math.abs((searchAimed.y * wide.height) / 1000 - 118) <= 2);
+});
+
+test("Guard.aim allows safe cell click with descriptive target but blocks mismatch when costly or named elsewhere", async () => {
+  const safeBtn = control(16, "button", "Aashutosh", 600, 400, 140, 140);
+  const delBtn = control(17, "button", "Delete", 600, 400, 140, 140);
+  const makeGuard = (controls) =>
+    new Guard({
+      bounds: () => bounds,
+      access: new Access(
+        {
+          snapshot: () => ({ window: "w", controls }),
+          press: () => false,
+          matches: () => true,
+        },
+        120,
+      ),
+      read: async () => "frame",
+      patchMatches: () => true,
+      approve: async () => true,
+      showLabel: () => {},
+      delay: async () => {},
+      reviewMode: () => "never",
+    });
+
+  const safeGuard = makeGuard([safeBtn]);
+  await safeGuard.observe("frame");
+  const aimed = await safeGuard.aim({
+    ...at(670, 470, "Person 1"),
+    cell: 88,
+  });
+  assert.deepEqual(pixels(aimed), { x: 670, y: 470 });
+
+  // Named control exists elsewhere -> still throws.
+  const other = control(18, "button", "Person 1", 100, 100, 80, 40);
+  const elsewhereGuard = makeGuard([safeBtn, other]);
+  await elsewhereGuard.observe("frame");
+  await assert.rejects(
+    elsewhereGuard.aim({ ...at(670, 470, "Person 1"), cell: 88 }),
+    /not at this position/,
+  );
+
+  // Costly control ("Delete") -> still throws.
+  const costlyGuard = makeGuard([delBtn]);
+  await costlyGuard.observe("frame");
+  await assert.rejects(
+    costlyGuard.aim({ ...at(670, 470, "Person 1"), cell: 88 }),
+    /not at this position/,
+  );
+});
+
+test("Guard.aim falls back to local OCR when UIA finds no matching control", async () => {
+  const guard = new Guard({
+    bounds: () => ({ x: 0, y: 0, width: 1536, height: 864 }),
+    access: new Access(
+      {
+        snapshot: () => ({ window: "wa", controls: [] }),
+        press: () => false,
+        matches: () => true,
+      },
+      120,
+    ),
+    read: async () => "frame",
+    readText: async () => ({
+      width: 1440,
+      height: 810,
+      words: [
+        {
+          text: "Type",
+          confidence: 0.96,
+          flags: 0,
+          rect: { left: 520, top: 728, right: 560, bottom: 748 },
+        },
+        {
+          text: "a",
+          confidence: 0.96,
+          flags: 0,
+          rect: { left: 566, top: 728, right: 576, bottom: 748 },
+        },
+        {
+          text: "message",
+          confidence: 0.96,
+          flags: 2,
+          rect: { left: 582, top: 728, right: 650, bottom: 748 },
+        },
+      ],
+    }),
+    patchMatches: () => true,
+    approve: async () => true,
+    showLabel: () => {},
+    delay: async () => {},
+  });
+  await guard.observe("frame");
+  // Model aimed slightly below onto the taskbar (y=938 -> 810 DIP), OCR snaps up to "Type a message" (y=911).
+  const aimed = await guard.aim({
+    action: "click",
+    x: 375,
+    y: 938,
+    target: "Type a message",
+  });
+  assert.equal(aimed.x, 406);
+  assert.equal(aimed.y, 911);
 });
 
 test("hands-free recheck skips pixel hover check without target but still catches window changes and reviewed clicks", async () => {

@@ -10,6 +10,7 @@ const {
 } = require("./map");
 const { cost, needsHand } = require("./cost");
 const { expectation, verifyGoal } = require("../evidence");
+const { matchNearbyLabel } = require("../pointing");
 
 const uncertain =
   "No visible change. Inspect the next image. Do not repeat this input or assume it worked.";
@@ -101,6 +102,7 @@ class Guard {
     access,
     bounds,
     read,
+    readText = null,
     approve,
     patchMatches,
     showLabel,
@@ -113,6 +115,7 @@ class Guard {
       access,
       bounds,
       read,
+      readText,
       approve,
       patchMatches,
       showLabel,
@@ -199,6 +202,13 @@ class Guard {
     );
     return snapshot.then((s) => (bounds ? controlMap(s, bounds) : []));
   }
+  desktopMap() {
+    const bounds = this.bounds();
+    if (!bounds) return Promise.resolve([]);
+    return this.access
+      .run("desktop")
+      .then((s) => (s ? controlMap(s, bounds) : []));
+  }
   // Bind the review to the exact control shown, even when several have
   // the same name. Never replace it with a new snapshot at this position.
   async select(item) {
@@ -271,7 +281,13 @@ class Guard {
       }
       if (observation?.window && this.activeWindow() !== observation.window)
         stale();
-      const item = findLabel(items, { label: step.target });
+      let item = findLabel(items, { label: step.target });
+      if (!item) {
+        const deskItems = await this.desktopMap();
+        signal.throwIfAborted();
+        if (deskItems.length)
+          item = findLabel(deskItems, { label: step.target });
+      }
       if (!item)
         throw new Changed(
           "No unique control with that name. Check the screen.",
@@ -309,7 +325,7 @@ class Guard {
       };
       const nearSnap = await this.access.run("nearby", {
         point: bounds.toPhysical(dip),
-        radius: 260,
+        radius: 420,
       });
       signal.throwIfAborted();
       if (nearSnap) {
@@ -322,13 +338,80 @@ class Guard {
         }
       }
     }
-    if (
-      this.reviewMode() === "never" &&
-      step.target &&
-      !found?.named &&
-      (found || items.some((item) => nameScore(item.name, step.target) === 3))
-    )
-      throw new Changed("The named control is not at this position.");
+    if (step.target && !found?.named) {
+      const deskItems = await this.desktopMap();
+      signal.throwIfAborted();
+      if (deskItems.length) {
+        const deskFound = aim(deskItems, step, bounds);
+        if (deskFound?.named) {
+          found = deskFound;
+          items = deskItems;
+          observation.map = Promise.resolve(deskItems);
+        } else {
+          const sx = bounds.width / 1000;
+          const sy = bounds.height / 1000;
+          const scored = [];
+          for (const c of deskItems) {
+            const score = nameScore(c.name, step.target);
+            if (score < 2) continue;
+            const d = Math.hypot((c.x - step.x) * sx, (c.y - step.y) * sy);
+            scored.push({ item: c, score, dist: d });
+          }
+          if (scored.length) {
+            const bestScore = Math.max(...scored.map((s) => s.score));
+            const top = scored
+              .filter((s) => s.score === bestScore)
+              .sort((a, b) => a.dist - b.dist);
+            if (
+              top.length === 1 ||
+              top[1].dist >= 2 * Math.max(1, top[0].dist)
+            ) {
+              found = {
+                item: top[0].item,
+                named: true,
+                x: top[0].item.x,
+                y: top[0].item.y,
+              };
+              items = deskItems;
+              observation.map = Promise.resolve(deskItems);
+            }
+          }
+        }
+      }
+    }
+    if (!found?.named && step.target && this.readText && observation.frame) {
+      try {
+        const ocr = await (observation.ocr ??= this.readText(
+          observation.frame,
+          signal,
+        ));
+        signal.throwIfAborted();
+        const ocrHit =
+          ocr &&
+          matchNearbyLabel(
+            ocr.words,
+            step.target,
+            step,
+            bounds,
+            ocr.width,
+            ocr.height,
+            { allowGlobal: true },
+          );
+        if (ocrHit) return { ...step, x: ocrHit.x, y: ocrHit.y };
+      } catch {}
+    }
+    if (this.reviewMode() === "never" && step.target && !found?.named) {
+      const existsElsewhere = items.some(
+        (item) => nameScore(item.name, step.target) >= 2,
+      );
+      const safeCellHit =
+        !existsElsewhere &&
+        step.cell != null &&
+        found &&
+        !cost(step, { item: found.item, app: this.front() });
+      if (existsElsewhere || (found && !safeCellHit))
+        throw new Changed("The named control is not at this position.");
+    }
     if (!found) return step;
     return { ...step, x: found.x, y: found.y };
   }
@@ -476,7 +559,12 @@ class Guard {
       return { reviewed };
     // A target must still look as it did in the proposal after confirmation.
     // This also protects unlabelled controls and apps with no accessibility API.
-    {
+    if (
+      click ||
+      reviewed ||
+      this.reviewMode() !== "never" ||
+      step.action !== "type"
+    ) {
       const now = await this.read();
       signal.throwIfAborted();
       if (!this.patchMatches(frame, now, step)) {

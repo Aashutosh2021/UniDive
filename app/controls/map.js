@@ -11,16 +11,37 @@ const roles = new Set([
   "switch",
   "field",
 ]);
-const cleanName = (name) =>
-  typeof name === "string" &&
-  name.length <= 96 &&
-  !/[\p{Cc}\p{Cf}]/u.test(name) &&
-  !/\b(?:sk-|gh[pousr]_|xox[baprs]-|bearer\b|otp\b)/iu.test(name) &&
-  !/(?:@|:\/\/|www\.|\b(?:password|passcode|secret|token|api[ _-]?key|verification code)\b|[\w-]{26}|(?:\d[ -]?){6})/iu.test(
-    name,
-  )
-    ? name.trim().replace(/\s+/gu, " ")
+const cleanName = (name) => {
+  if (typeof name !== "string") return "";
+  // Strip benign invisible directional/zero-width marks and collapse
+  // horizontal spaces/tabs while keeping CR/LF intact so control-char checks
+  // still reject multiline strings in non-listitem contexts.
+  const normalized = name
+    .replace(/[\u200b-\u200f\ufeff]/gu, "")
+    .replace(/[ \t]+/gu, " ")
+    .trim();
+  return normalized &&
+    normalized.length <= 96 &&
+    !/[\p{Cc}\p{Cf}]/u.test(normalized) &&
+    !/\b(?:sk-|gh[pousr]_|xox[baprs]-|bearer\b|otp\b)/iu.test(normalized) &&
+    !/(?:@|:\/\/|www\.|\b(?:password|passcode|secret|token|api[ _-]?key|verification code)\b|[\w-]{26}|(?:\d[ -]?){6})/iu.test(
+      normalized,
+    )
+    ? normalized
     : "";
+};
+
+function normalizeControlName(rawName, role) {
+  if (typeof rawName !== "string") return "";
+  if (role !== "listitem") return cleanName(rawName);
+  const lines = rawName
+    .split(/[\r\n]+/u)
+    .map((line) => cleanName(line))
+    .filter(Boolean);
+  if (!lines.length) return "";
+  const joined = lines.join(" ").slice(0, 96).trim();
+  return cleanName(joined);
+}
 
 function controlMap(snapshot, bounds) {
   const items = [];
@@ -37,13 +58,14 @@ function controlMap(snapshot, bounds) {
       !control.id
     )
       continue;
-    const name = cleanName(control.name);
-    const { x: rx, y: ry, width: rw, height: rh } = control;
+    const name = normalizeControlName(control.name, control.role);
+    const { win, ...rawControl } = control;
+    const { x: rx, y: ry, width: rw, height: rh } = rawControl;
     if (!name || ![rx, ry, rw, rh].every(Number.isFinite) || rw < 3 || rh < 3)
       continue;
     const { x, y, width, height } = bounds.toDip
-      ? bounds.toDip(control)
-      : control;
+      ? bounds.toDip(rawControl)
+      : rawControl;
     if (
       ![x, y, width, height].every(Number.isFinite) ||
       width < 3 ||
@@ -60,14 +82,17 @@ function controlMap(snapshot, bounds) {
       h = (height * 1000) / bounds.height;
     items.push({
       name,
-      role: control.role,
+      role: rawControl.role,
       left,
       top,
       w,
       h,
       x: Math.round(left + w / 2),
       y: Math.round(top + h / 2),
-      target: { window: snapshot.window, control },
+      target: {
+        window: typeof win === "string" && win ? win : snapshot.window,
+        control: win ? rawControl : control,
+      },
     });
   }
   return items;
@@ -135,7 +160,14 @@ function findLabel(items, { label, button }) {
   // Text fields joined the map later. A named button keeps winning over a
   // field with the same name, as it did before fields were listed.
   const controls = matches.filter((c) => c.role !== "field");
-  return controls.length === 1 ? controls[0] : null;
+  if (controls.length === 1) return controls[0];
+  if (!matches.length && !shortName && query.includes(" ")) {
+    const rows = items.filter(
+      (c) => c.role === "listitem" && normalize(c.name).startsWith(query + " "),
+    );
+    return rows.length === 1 ? rows[0] : null;
+  }
+  return null;
 }
 
 // Models place clicks by eye and often land a little off: on the microphone
@@ -162,10 +194,21 @@ function nameScore(name, target) {
     typeof s === "string" ? s.replace(/\s*\([^)]*\)/g, "") : "";
   const sa = words(stripParens(name));
   const sb = words(stripParens(target)).replace(
-    /\s*\b(?:button|tab|icon|link|menuitem|menu item|field|box|input|checkbox|switch)$/i,
+    /\s*\b(?:button|tab|icon|link|menuitem|menu item|field|box|input|checkbox|switch|chat|row|item|option|entry|card|panel|area|bar)$/i,
     "",
   );
   if (sa && sb && (sa === sb || within(sa, sb) || within(sb, sa))) return 2;
+  if (sa && sb) {
+    const tokensA = sa.split(" ").filter((w) => w.length >= 2);
+    const tokensB = sb.split(" ").filter((w) => w.length >= 2);
+    if (tokensA.length >= 2 && tokensB.length >= 2) {
+      const setA = new Set(tokensA);
+      const uniqueB = [...new Set(tokensB)];
+      const common = uniqueB.filter((w) => setA.has(w)).length;
+      const denom = Math.min(setA.size, uniqueB.length);
+      if (common >= 2 && common / denom >= 0.5) return 1;
+    }
+  }
   return 0;
 }
 function aim(items, step, bounds) {

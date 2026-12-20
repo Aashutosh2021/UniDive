@@ -759,6 +759,35 @@ class Gemini {
         )
           failed = true;
       } else output = await this.performDesktop(turn.desktop);
+      if (
+        !failed &&
+        turn.desktop?.kind === "target" &&
+        turn.desktop.desired == null &&
+        output === "I couldn't verify that control. Which button should I use?"
+      ) {
+        if (this.turn !== turn) return;
+        for (const id of turn.pending) this.seen.delete(id);
+        turn.pending = null;
+        turn.toolTurn = false;
+        turn.rounds = Math.max(0, turn.rounds - Math.max(1, calls.length));
+        turn.desktop = null;
+        if (calls.length > 0) return this.execute(turn, calls);
+        if (!turn.reminded) {
+          turn.reminded = true;
+          turn.reply = "";
+          turn.preparing = true;
+          const data = await this.screen.update(this.direct);
+          if (this.turn !== turn) return;
+          turn.preparing = false;
+          this.deadline(turn);
+          for (const message of this.wire.text(
+            "Could not verify that control locally. Locate the requested element on the numbered grid in this image and call desktop with cell, pos, and target.",
+            data,
+          ))
+            this.send(message);
+          return;
+        }
+      }
       if (!output) throw Error("I couldn't verify that action.");
     } catch (error) {
       failed = true;

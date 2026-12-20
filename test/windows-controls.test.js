@@ -326,3 +326,30 @@ test("Windows nearby lookup sends validated physical coordinates and returns sna
   child.close();
   assert.deepEqual(await pending, snapshot);
 });
+
+test("Windows desktop lookup sends desktop flag and keeps secondary win tokens only for other windows", async () => {
+  const otherWindow = "c".repeat(64);
+  const primaryControl = { ...control, win: window };
+  const secondaryControl = {
+    ...control,
+    id: "d".repeat(64),
+    name: "Kumar Ravi 2",
+    role: "listitem",
+    win: otherWindow,
+  };
+  const child = bridge();
+  const pending = child.adapter.desktop();
+  assert.deepEqual(child.lines.map(JSON.parse), [
+    { self: process.pid, desktop: true },
+  ]);
+  child.send({
+    window,
+    controls: [primaryControl, secondaryControl],
+  });
+  child.close();
+  const out = await pending;
+  assert.equal(out.window, window);
+  assert.equal(out.controls.length, 2);
+  assert.equal("win" in out.controls[0], false);
+  assert.equal(out.controls[1].win, otherWindow);
+});

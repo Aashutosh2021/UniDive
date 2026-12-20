@@ -182,7 +182,7 @@ const taskFiles = new TaskFiles((name) => app.getPath(name));
 const { Numbers, numberCommand } = require("./controls/numbers");
 const { platformAccess } = require("./controls/platform");
 const { pointTarget } = require("./controls/map");
-const { closeLabelWorker } = require("./pointing");
+const { closeLabelWorker, readWords } = require("./pointing");
 const { romanize } = require("./hinglish");
 const { isWorkflow, managesWorkflows, workflow } = require("./workflows");
 const {
@@ -598,6 +598,7 @@ const guard = new Guard({
   },
   showLabel: mark,
   read: () => media("frame"),
+  readText: (frame, signal) => readWords(frame, signal),
   activeWindow: () => driver.active?.(),
   front: frontApp,
   approve: async (proposal) => {
@@ -1924,11 +1925,16 @@ async function performSingle(task) {
       if (satisfied) return task.desired ? "Already on." : "Already off.";
       if (guard.unverified || guard.unverifiedClick)
         return "I couldn't confirm a visible change after the click.";
-      if (result && !result.startsWith("The screen changed."))
+      if (result && !result.startsWith("The screen changed.")) {
+        acted = false;
+        guard.reset();
         return unverifiedTarget;
+      }
       return tr("Done");
     } catch (error) {
       if (stoppedByPerson(error)) throw error;
+      acted = false;
+      guard.reset();
       return unverifiedTarget;
     }
   }
@@ -4384,7 +4390,11 @@ else
                 portalSource(sources, displays, selected);
               if (source) response = { video: source };
             } else {
-              if (!captureQueue.length)
+              const displayIds = new Set(displays.map((d) => d.id));
+              if (
+                !captureQueue.length ||
+                captureQueue.some((id) => !displayIds.has(id))
+              )
                 captureQueue = displays.map((d) => d.id);
               const nextId = captureQueue.shift();
               const target = displays.find((d) => d.id === nextId) || primary();

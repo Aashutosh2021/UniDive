@@ -1888,3 +1888,36 @@ test("a phonetic launch hint requires an independent matching open and consumes 
     assert.deepEqual(actions, first?.text === "chrome" ? [[first]] : []);
   }
 });
+
+test("unverified local target click falls back to Gemini's grid tool call", async (t) => {
+  const localCalls = [];
+  const { bot, actions, answers } = setup(t, "gemini", {
+    desktopRequest: (text) =>
+      require("../app/desktop-voice").desktopRequest(text, "win32"),
+    performDesktop: async (task) => {
+      localCalls.push(task);
+      return "I couldn't verify that control. Which button should I use?";
+    },
+  });
+  await start(bot);
+  bot.streaming = true;
+  bot.screen.previous = blue;
+  await bot.receive({ spoken: true, transcript: "Click on Kumar Ravi" });
+  const gridCall = desktopCall("grid-click", {
+    action: "click",
+    cell: 245,
+    pos: "c",
+    target: "Kumar Ravi 2",
+  });
+  await bot.receive({ calls: [gridCall] });
+  assert.equal(localCalls.length, 1);
+  assert.equal(localCalls[0].kind, "target");
+  assert.equal(actions.length, 1);
+  assert.deepEqual(actions[0][0], {
+    action: "click",
+    cell: 245,
+    pos: "c",
+    target: "Kumar Ravi 2",
+  });
+  assert.ok(!answers.some((a) => /Which button should I use/.test(a)));
+});

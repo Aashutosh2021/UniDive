@@ -1,7 +1,7 @@
 const { desktopBounds } = require("./display-source");
 
-const DEFAULT_COLS = 48;
-const DEFAULT_ROWS = 24;
+const DEFAULT_COLS = 16;
+const DEFAULT_ROWS = 12;
 const POS_FACTORS = {
   tl: [0.2, 0.2],
   t: [0.5, 0.2],
@@ -15,7 +15,7 @@ const POS_FACTORS = {
 };
 
 // Build numbered per-display grids sorted left-to-right inside the stitched 0..1000 union space.
-// Leftmost display gets cells 1..1152, next display gets 1153..2304, etc.
+// Leftmost display gets cells 1..192, next display gets 193..384, etc.
 function buildGrid(
   displays = [],
   { cols = DEFAULT_COLS, rows = DEFAULT_ROWS } = {},
@@ -117,13 +117,16 @@ function cellAt(grid, x, y) {
   );
 }
 
+const GRID_COLOR_NAMES = ["cyan", "amber", "emerald", "violet"];
+
 function gridNote(grid, primaryId) {
   if (!grid?.displays?.length) return "";
   const ranges = grid.displays.map((d) => {
+    const color = GRID_COLOR_NAMES[d.index % GRID_COLOR_NAMES.length];
     const role = d.id === primaryId ? " (primary)" : "";
-    return `Display ${d.index + 1}${role}: cells ${d.startCell}-${d.endCell}`;
+    return `Display ${d.index + 1}${role} [${color} grid]: cells ${d.startCell}-${d.endCell}`;
   });
-  return `Numbered grid overlay is drawn left-to-right on screenshots (${grid.cols} cols x ${grid.rows} rows per display, row-major id = startCell + row*${grid.cols} + col; ${ranges.join("; ")}). Each badge sits in the TOP-LEFT corner of its OWN cell. For EVERY click on a visible element: (1) Analyze the screenshot to locate the requested element (e.g. a chat row, tab, or button) and note which cell(s) cover it. (2) Select the exact cell badge inside that element (cross-check row/col from the display edge if badges are small; if the element spans multiple cells, pick the cell over its text/center — never the row above or below). (3) Call desktop with action="click", cell=<number>, pos=<c|tl|t|tr|l|r|bl|b|br>, and target="<visible label>". Do NOT send raw x, y coordinates when clicking a visible element on a gridded screen.`;
+  return `Numbered grid overlay is drawn left-to-right on screenshots (${grid.cols} cols x ${grid.rows} rows per display; ${ranges.join("; ")}). Each 1-3 digit badge sits in the TOP-LEFT corner of its OWN cell. For EVERY click on a visible element: (1) First check WHICH monitor contains the target window/element and pick ONLY from that display's cell range (e.g. Display 1 cyan vs Display 2 amber). (2) Read the exact 1-3 digit badge inside the cell covering the element (never pick the cell below it). (3) Call desktop with action="click", cell=<number>, pos=<c|tl|t|tr|l|r|bl|b|br> (use t/b/l/r when the element sits near a cell edge), AND always set target to the exact short visible text on the element (e.g. "Kumar Ravi 2", "Search", "Aashutosh" — never invent generic labels like "Person 1" when real text is visible).`;
 }
 
 module.exports = {

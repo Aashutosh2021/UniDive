@@ -30,7 +30,7 @@ using System.Windows;
 using System.Windows.Automation;
 
 public sealed class ControlInfo {
-  public string id, role, name;
+  public string id, role, name, win;
   public bool? selected;
   public double x, y, width, height;
 
@@ -55,7 +55,11 @@ public sealed class ActiveWindow {
   [DllImport("user32.dll")] static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
   [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr window, int flags);
   [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(Pixel point);
+  delegate bool EnumWindowsProc(IntPtr hwnd, IntPtr lParam);
+  [DllImport("user32.dll")] static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, IntPtr lParam);
+  [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr window, out WinRect rect);
   struct Pixel { public int x, y; }
+  struct WinRect { public int left, top, right, bottom; }
 
   public string window;
   public List<ControlInfo> controls = new List<ControlInfo>();
@@ -123,6 +127,59 @@ public sealed class ActiveWindow {
     return new ActiveWindow(self, rootHwnd, pid);
   }
 
+  public static ActiveWindow Desktop(int self) {
+    if (SetThreadDpiAwarenessContext(new IntPtr(-4)) == IntPtr.Zero)
+      throw new InvalidOperationException();
+    var candidates = new List<KeyValuePair<IntPtr, int>>();
+    var seenHwnd = new HashSet<IntPtr>();
+    Action<IntPtr> addCandidate = (hwnd) => {
+      if (hwnd == IntPtr.Zero || candidates.Count >= 7) return;
+      var rootHwnd = GetAncestor(hwnd, 2 /* GA_ROOT */);
+      if (rootHwnd == IntPtr.Zero || !seenHwnd.Add(rootHwnd)) return;
+      int pid;
+      if (GetWindowThreadProcessId(rootHwnd, out pid) == 0 || self <= 0 || pid <= 0 || pid == self) return;
+      if (!IsWindowVisible(rootHwnd) || !IsWindowEnabled(rootHwnd) || IsIconic(rootHwnd)) return;
+      WinRect rect;
+      if (!GetWindowRect(rootHwnd, out rect)) return;
+      if (rect.right - rect.left < 120 || rect.bottom - rect.top < 80) return;
+      candidates.Add(new KeyValuePair<IntPtr, int>(rootHwnd, pid));
+    };
+    addCandidate(GetForegroundWindow());
+    EnumWindows((hwnd, _) => {
+      addCandidate(hwnd);
+      return candidates.Count < 7;
+    }, IntPtr.Zero);
+    ActiveWindow primary = null;
+    var seenIds = new HashSet<string>();
+    foreach (var entry in candidates) {
+      if (primary == null) {
+        try {
+          var w = new ActiveWindow(self, entry.Key, entry.Value);
+          w.remaining = 260;
+          w.Walk();
+          foreach (var row in w.controls) seenIds.Add(row.id);
+          primary = w;
+        } catch {}
+        continue;
+      }
+      if (primary.controls.Count >= 96 || primary.timer.ElapsedMilliseconds >= 850) break;
+      try {
+        var w = new ActiveWindow(self, entry.Key, entry.Value);
+        w.remaining = 180;
+        w.Walk();
+        foreach (var row in w.controls) {
+          if (primary.controls.Count >= 96) break;
+          if (seenIds.Add(row.id)) {
+            if (w.window != primary.window) row.win = w.window;
+            primary.controls.Add(row);
+          }
+        }
+      } catch {}
+    }
+    if (primary == null) throw new InvalidOperationException();
+    return primary;
+  }
+
   public bool Visible() {
     int pid;
     return handle != IntPtr.Zero &&
@@ -157,6 +214,62 @@ public sealed class ActiveWindow {
     if (type == ControlType.MenuItem) return "menuitem";
     if (type == ControlType.ListItem || type == ControlType.TreeItem) return "listitem";
     return null;
+  }
+
+  // Compact rich-text composers (e.g. WhatsApp/Slack/Discord message boxes)
+  // are often exposed as ControlType.Document instead of Edit. Never classify
+  // full webpages as fields.
+  static bool CompactEditableDocument(AutomationElement el, ControlType type, Rect box) {
+    if (type != ControlType.Document || box.Width < 40 || box.Height < 14 || box.Height > 180)
+      return false;
+    try {
+      if (!(bool)el.GetCurrentPropertyValue(AutomationElement.IsKeyboardFocusableProperty))
+        return false;
+      return (bool)el.GetCurrentPropertyValue(AutomationElement.IsValuePatternAvailableProperty) ||
+        (bool)el.GetCurrentPropertyValue(AutomationElement.IsTextPatternAvailableProperty);
+    } catch { return false; }
+  }
+
+  static string CleanLine(string raw) {
+    if (String.IsNullOrWhiteSpace(raw)) return null;
+    var sb = new StringBuilder(raw.Length);
+    bool space = false;
+    foreach (char ch in raw) {
+      if ((ch >= '\u200b' && ch <= '\u200f') || ch == '\ufeff') continue;
+      if (ch == ' ' || ch == '\t') {
+        if (!space && sb.Length > 0) { sb.Append(' '); space = true; }
+      } else {
+        sb.Append(ch);
+        space = false;
+      }
+    }
+    string cleaned = sb.ToString().Trim();
+    return String.IsNullOrEmpty(cleaned) ? null : cleaned;
+  }
+
+  static string CleanUiaName(string raw, bool isListItem) {
+    if (String.IsNullOrWhiteSpace(raw)) return null;
+    if (!isListItem) {
+      if (raw.IndexOf('\r') >= 0 || raw.IndexOf('\n') >= 0) return null;
+      string single = CleanLine(raw);
+      return single != null && single.Length <= 96 ? single : null;
+    }
+    var kept = new List<string>();
+    foreach (var part in raw.Split(new char[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)) {
+      string line = CleanLine(part);
+      if (line == null) continue;
+      if (kept.Count > 0 && (
+        line.IndexOf("://", StringComparison.OrdinalIgnoreCase) >= 0 ||
+        line.IndexOf("www.", StringComparison.OrdinalIgnoreCase) >= 0 ||
+        line.IndexOf('@') >= 0 ||
+        System.Text.RegularExpressions.Regex.IsMatch(line, @"(?:\d[ -]?){6}")
+      )) continue;
+      kept.Add(line);
+    }
+    if (kept.Count == 0) return null;
+    string cleaned = String.Join(" ", kept).Trim();
+    if (cleaned.Length > 96) cleaned = cleaned.Substring(0, 96).Trim();
+    return cleaned.Length > 0 ? cleaned : null;
   }
 
   AutomationElement Hit(int x, int y) {
@@ -219,8 +332,10 @@ public sealed class ActiveWindow {
 
   ControlInfo Read(AutomationElement element) {
     var info = element.Cached;
-    string role = Role(info.ControlType);
     var box = info.BoundingRectangle;
+    string role = Role(info.ControlType);
+    if (role == null && !box.IsEmpty && CompactEditableDocument(element, info.ControlType, box))
+      role = "field";
     if (role == null || box.IsEmpty || box.Width < 1 || box.Height < 1) return null;
     int x = checked((int)Math.Floor(box.X + box.Width / 2));
     int y = checked((int)Math.Floor(box.Y + box.Height / 2));
@@ -229,10 +344,8 @@ public sealed class ActiveWindow {
     if (role == "button" && (bool)element.GetCurrentPropertyValue(AutomationElement.IsTogglePatternAvailableProperty))
       role = "switch";
     // Never cache Name across the tree or inspect text/value patterns.
-    string name = element.Current.Name;
-    if (String.IsNullOrWhiteSpace(name)) return null;
-    if (role == "listitem" && name.Length > 96) name = name.Substring(0, 96).Trim();
-    if (name.Length > 96) return null;
+    string name = CleanUiaName(element.Current.Name, role == "listitem");
+    if (name == null) return null;
     bool? state = null;
     if (role == "switch" || role == "checkbox") {
       object toggle = element.GetCurrentPropertyValue(TogglePattern.ToggleStateProperty, true);
@@ -260,25 +373,25 @@ public sealed class ActiveWindow {
     var seen = new HashSet<string>();
     var stack = new Stack<AutomationElement>();
     stack.Push(root.GetUpdatedCache(cache));
-    int budget = 1500;
-    while (stack.Count > 0 && budget-- > 0 && timer.ElapsedMilliseconds < 500 && controls.Count < 48) {
+    int budget = 2500;
+    while (stack.Count > 0 && budget-- > 0 && timer.ElapsedMilliseconds < 650 && controls.Count < 80) {
       var cur = stack.Pop();
       for (var c = walker.GetFirstChild(cur, cache);
-           c != null && budget-- > 0 && controls.Count < 48;
+           c != null && budget-- > 0 && controls.Count < 80;
            c = walker.GetNextSibling(c, cache)) {
         var info = c.Cached;
         var box = info.BoundingRectangle;
         if (box.IsEmpty || !box.IntersectsWith(searchArea) || !Allowed(c)) continue;
         string role = Role(info.ControlType);
+        if (role == null && CompactEditableDocument(c, info.ControlType, box))
+          role = "field";
         if (role != null && box.Width >= 1 && box.Height >= 1) {
           try {
             if (role == "button" && (bool)c.GetCurrentPropertyValue(AutomationElement.IsTogglePatternAvailableProperty))
               role = "switch";
             // Never cache Name across the tree or inspect text/value patterns.
-            string name = c.Current.Name;
-            if (!String.IsNullOrWhiteSpace(name) && role == "listitem" && name.Length > 96)
-              name = name.Substring(0, 96).Trim();
-            if (!String.IsNullOrWhiteSpace(name) && name.Length <= 96) {
+            string name = CleanUiaName(c.Current.Name, role == "listitem");
+            if (name != null) {
               string id = Identity(c, info.ProcessId.ToString());
               if (seen.Add(id)) {
                 bool? state = null;
@@ -467,7 +580,9 @@ if ($request.tabs -or $request.lookup) {
   while ($null -ne $request) {
     try {
       if ($request.lookup) {
-        if ($request.nearby) {
+        if ($request.desktop) {
+          $view = [ActiveWindow]::Desktop([int]$request.self)
+        } elseif ($request.nearby) {
           $view = [ActiveWindow]::FromPoint([int]$request.self, [int]$request.x, [int]$request.y)
           $view.WalkNearby([int]$request.x, [int]$request.y, [int]$request.radius)
           if (!$view.Visible()) { throw 'changed' }
@@ -501,6 +616,11 @@ if ($request.tabs -or $request.lookup) {
     if ($null -eq $line) { exit 0 }
     $request = ConvertFrom-Json -InputObject $line
   }
+}
+if ($request.desktop) {
+  $view = [ActiveWindow]::Desktop([int]$request.self)
+  $writer.WriteLine((ConvertTo-Json -InputObject $view -Depth 4 -Compress))
+  exit 0
 }
 if ($request.nearby) {
   $view = [ActiveWindow]::FromPoint([int]$request.self, [int]$request.x, [int]$request.y)
@@ -577,7 +697,13 @@ function snapshotData(value) {
     value.controls.length > 96
   )
     return null;
-  const controls = value.controls.map(item).filter(Boolean);
+  const controls = [];
+  for (const raw of value.controls) {
+    const mapped = item(raw);
+    if (!mapped) continue;
+    if (token(raw?.win) && raw.win !== value.window) mapped.win = raw.win;
+    controls.push(mapped);
+  }
   if (new Set(controls.map((c) => c.id)).size !== controls.length) return null;
   return { window: value.window, controls };
 }
@@ -630,14 +756,17 @@ function openHelper(start) {
 function createAdapter(start = process.platform === "win32" && spawn, reader) {
   function run(method, options) {
     const { window, control, signal, check, point } = options ?? {};
-    const reading = method === "snapshot",
+    const desktop = method === "desktop",
+      reading = method === "snapshot" || desktop,
       nearby = method === "nearby",
       press = method === "press";
     const failure = reading || nearby ? null : false;
     if (!start || signal?.aborted) return Promise.resolve(failure);
     const request = { self: process.pid };
     let expected;
-    if (nearby) {
+    if (desktop) {
+      request.desktop = true;
+    } else if (nearby) {
       const { point, radius = 260 } = options ?? {};
       if (!Number.isFinite(point?.x) || !Number.isFinite(point?.y))
         return Promise.resolve(null);
@@ -749,6 +878,7 @@ function createAdapter(start = process.platform === "win32" && spawn, reader) {
   }
   return {
     snapshot: (options) => run("snapshot", options),
+    desktop: (options) => run("desktop", options),
     nearby: (options) => run("nearby", options),
     matches: (options) => run("matches", options),
     press: (options) => run("press", options),
