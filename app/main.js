@@ -70,6 +70,7 @@ const {
   WhisperUnavailable,
 } = require("./local-services");
 const { WhisperServer } = require("./whisper");
+const { WindowsSpeechServer } = require("./windows-speech");
 const { Subscription, Server } = require("./codex");
 const { OpenRouter, OpenRouterText, catalog } = require("./openrouter");
 const { OpenAI, Google } = require("./openai");
@@ -327,6 +328,11 @@ function packagedWhisper() {
   // Keep a damaged pack isolated from external services, but never advertise
   // it as ready. Preserve an explicit local-only choice even when unavailable.
   if (server.incomplete) {
+    if (process.platform === "win32") {
+      whisper = new WindowsSpeechServer();
+      usePackagedWhisper(whisper);
+      return;
+    }
     if (app.isPackaged) usePackagedWhisper(server);
     return;
   }
