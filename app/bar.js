@@ -630,6 +630,73 @@ function drawScreenGrid(ctx, fw, fh, grid) {
   }
   ctx.restore?.();
 }
+function drawDebugOverlay(ctx, fw, fh, info = {}) {
+  if (!ctx) return;
+  if (info.grid?.displays?.length) drawScreenGrid(ctx, fw, fh, info.grid);
+  ctx.save?.();
+  const toPx = (pt) => ({
+    x: (pt.x * fw) / 1000,
+    y: (pt.y * fh) / 1000,
+  });
+  const drawCross = (pt, color, radius, dashed, tag) => {
+    if (!pt || !Number.isFinite(pt.x) || !Number.isFinite(pt.y)) return;
+    const { x, y } = toPx(pt);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.setLineDash?.(dashed ? [6, 4] : []);
+    ctx.beginPath?.();
+    ctx.arc?.(x, y, radius, 0, Math.PI * 2);
+    ctx.moveTo?.(x - radius - 8, y);
+    ctx.lineTo?.(x + radius + 8, y);
+    ctx.moveTo?.(x, y - radius - 8);
+    ctx.lineTo?.(x, y + radius + 8);
+    ctx.stroke?.();
+    ctx.setLineDash?.([]);
+    if (tag) {
+      ctx.font = "bold 12px ui-monospace, SFMono-Regular, Consolas, monospace";
+      ctx.textBaseline = "top";
+      const tw = ctx.measureText?.(tag)?.width || tag.length * 7;
+      const tx = Math.max(2, Math.min(fw - tw - 10, x + radius + 6));
+      const ty = Math.max(2, Math.min(fh - 18, y - 8));
+      ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+      ctx.fillRect(tx, ty, Math.ceil(tw + 8), 16);
+      ctx.fillStyle = color;
+      ctx.fillText?.(tag, tx + 4, ty + 2);
+    }
+  };
+  if (info.controlBox) {
+    const b = info.controlBox;
+    ctx.strokeStyle = "#22d3ee";
+    ctx.lineWidth = 2;
+    ctx.strokeRect?.(
+      (b.left * fw) / 1000,
+      (b.top * fh) / 1000,
+      (b.w * fw) / 1000,
+      (b.h * fh) / 1000,
+    );
+  }
+  if (info.intended) drawCross(info.intended, "#facc15", 14, true, "AIM");
+  if (info.snapped) drawCross(info.snapped, "#22d3ee", 11, false, "SNAP");
+  if (info.actual) drawCross(info.actual, "#ef4444", 8, false, "CLICK");
+  const lines = [
+    `CMD: ${info.command || "(none)"} | ${info.status || "DEBUG"}`,
+    `cell=${info.intended?.cell ?? "-"} pos=${info.intended?.pos ?? "c"} target=${info.target || "-"} | aim=(${info.intended?.x ?? "-"},${info.intended?.y ?? "-"}) click=(${info.dip?.x ?? "-"},${info.dip?.y ?? "-"}) phys=(${info.phys?.x ?? "-"},${info.phys?.y ?? "-"})`,
+  ];
+  ctx.font = "bold 13px ui-monospace, SFMono-Regular, Consolas, monospace";
+  ctx.textBaseline = "top";
+  const bw = Math.min(
+    fw - 16,
+    Math.max(...lines.map((l) => ctx.measureText?.(l)?.width || l.length * 8)) +
+      20,
+  );
+  ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+  ctx.fillRect(8, 8, bw, 44);
+  ctx.fillStyle = "#f8fafc";
+  ctx.fillText?.(lines[0], 16, 14);
+  ctx.fillStyle = "#cbd5e1";
+  ctx.fillText?.(lines[1], 16, 32);
+  ctx.restore?.();
+}
 async function media(kind, arg, fresh = false, screens) {
   if (fresh) {
     // Bind every GNOME recording to a new verified source. Leave the voice
@@ -684,6 +751,10 @@ async function media(kind, arg, fresh = false, screens) {
       );
     }
     if (kind !== "crop") {
+      if (kind === "debug_shot") {
+        drawDebugOverlay(ctx, fw, fh, arg);
+        return frameCanvas.toDataURL("image/jpeg", 0.85);
+      }
       const raw = frameCanvas.toDataURL("image/jpeg", 0.84);
       if (arg?.grid?.displays?.length) {
         drawScreenGrid(ctx, fw, fh, arg.grid);
@@ -730,6 +801,10 @@ async function media(kind, arg, fresh = false, screens) {
     c.height,
   );
   if (kind === "crop") return c.toDataURL();
+  if (kind === "debug_shot") {
+    drawDebugOverlay(c.getContext("2d"), c.width, c.height, arg);
+    return c.toDataURL("image/jpeg", 0.85);
+  }
   const raw = c.toDataURL("image/jpeg", 0.78);
   if (arg?.grid?.displays?.length) {
     drawScreenGrid(c.getContext("2d"), c.width, c.height, arg.grid);

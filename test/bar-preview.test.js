@@ -50,7 +50,10 @@ function loadBar(options = {}) {
         fillRect() {},
         save() {},
         restore() {},
+        setLineDash() {},
         beginPath() {},
+        arc() {},
+        strokeRect() {},
         moveTo() {},
         lineTo() {},
         stroke() {
@@ -526,6 +529,57 @@ test("media frame draws numbered grid and returns frame/raw when grid is passed"
   assert.match(withGrid.raw, /^data:image\/jpeg;base64,/);
   assert.ok(strokes.length > 0);
   assert.equal(texts.length, 96);
+
+  await ui("release");
+});
+
+test("media debug_shot returns JPEG data URL and draws AIM, SNAP, CLICK markers and banner", async () => {
+  const { buildGrid } = require("../app/screen-grid");
+  const strokes = [];
+  const texts = [];
+  const makeStream = () => ({
+    getAudioTracks: () => [],
+    getVideoTracks: () => [{ onended: null, stop() {} }],
+    getTracks: () => [{ stop() {} }],
+  });
+  const { ui, sent } = loadBar({
+    strokes,
+    texts,
+    getDisplayMedia: async () => makeStream(),
+  });
+  const displays = [
+    { id: 1, bounds: { x: 0, y: 0, width: 1920, height: 1080 } },
+  ];
+  const screens = {
+    bounds: { x: 0, y: 0, width: 1920, height: 1080 },
+    displays,
+  };
+  const grid = buildGrid(displays);
+
+  await ui("media", {
+    id: 1,
+    kind: "debug_shot",
+    screens,
+    arg: {
+      grid,
+      intended: { x: 600, y: 200, cell: 58, pos: "c" },
+      snapped: { x: 612, y: 205 },
+      actual: { x: 612, y: 205 },
+      command: "click Alice",
+      target: "Alice",
+      status: "CLICKING",
+    },
+  });
+  const out = sent.at(-1)[2];
+  assert.equal(typeof out, "string");
+  assert.match(out, /^data:image\/jpeg;base64,/);
+  assert.ok(strokes.length > 0);
+  const rendered = texts.map((args) => args[0]);
+  assert.ok(rendered.includes("AIM"));
+  assert.ok(rendered.includes("SNAP"));
+  assert.ok(rendered.includes("CLICK"));
+  assert.ok(rendered.some((t) => t.includes("CMD: click Alice | CLICKING")));
+  assert.ok(rendered.some((t) => t.includes("cell=58 pos=c target=Alice")));
 
   await ui("release");
 });

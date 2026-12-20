@@ -37,3 +37,4 @@ desktop.ini
 __pycache__/
 
 unidive-tests.txt
+debug-runs/

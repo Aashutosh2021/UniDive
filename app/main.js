@@ -199,6 +199,7 @@ const {
   sourceForDisplay,
 } = require("./display-source");
 const { buildGrid, resolveCell, gridNote } = require("./screen-grid");
+const { createDebugTrace } = require("./debug-trace");
 const { Login, LOGIN_FLAG } = require("./login");
 const {
   pointerMode,
@@ -215,6 +216,14 @@ let locale = "en";
 const tr = (text, values) =>
   translate(locale, text, values).replaceAll("Opensky", "UniDive");
 const unidive = require("./unidive");
+const debug = createDebugTrace({
+  rootDir: typeof __dirname === "string" ? path.join(__dirname, "..") : null,
+  enabled:
+    typeof app?.isPackaged === "boolean" &&
+    !app.isPackaged &&
+    !process.env.NODE_TEST_CONTEXT &&
+    process.env.UNIDIVE_DEBUG !== "0",
+});
 let hub;
 let visibility;
 const provider = () =>
@@ -1370,6 +1379,7 @@ function stop(message = "") {
   presence?.setToolTip("UniDive");
   globalShortcut.unregister("Escape");
   ui("reset");
+  debug.log("stop", { message: message || "" });
   if (message) problem(message);
 }
 function listeningTip() {
@@ -1413,6 +1423,7 @@ function finish(message, kind = "done") {
     scheduleNext(lastPart, 250);
   } else if (chain.length) dropChain();
   ui("busy", false);
+  debug.log("finish", { kind, message });
   if (!voice) {
     if (!numbers.active && !chainTimer) globalShortcut.unregister("Escape");
     captureQueue = [];
@@ -1529,6 +1540,17 @@ async function media(kind, arg) {
     pointerAreas.set(frame, areas);
     while (pointerAreas.size > 24)
       pointerAreas.delete(pointerAreas.keys().next().value);
+    if (debug.enabled) {
+      if (typeof raw === "string") debug.saveImage("01_before_normal.jpg", raw);
+      debug.saveImage("02_ai_with_grid.jpg", frame);
+      debug.log("grid_frame", {
+        displays: arg?.grid?.displays?.map((d) => ({
+          id: d.id,
+          range: `${d.startCell}-${d.endCell}`,
+          bounds: d.bounds,
+        })),
+      });
+    }
     return frame;
   }
   if (typeof result === "string") {
@@ -1945,6 +1967,21 @@ async function execute(steps, localOnly, resolveStep, expectedWindow) {
   const mode = pointerMode(config.pointerMode);
   let last = await cursor(),
     result = "";
+  debug.log("execute_start", {
+    localOnly: !!localOnly,
+    bounds,
+    cursor: last,
+    steps: steps.map((st) => ({
+      action: st.action,
+      cell: st.cell,
+      pos: st.pos,
+      x: st.x,
+      y: st.y,
+      target: st.target,
+      text: st.text,
+      effect: st.effect,
+    })),
+  });
   const atLast = (point) =>
     process.platform === "win32"
       ? windowsPointerAtTarget(last, point, screen)
@@ -1974,6 +2011,40 @@ async function execute(steps, localOnly, resolveStep, expectedWindow) {
     retryClick = null;
     let inputSent = false;
     let claimed = false;
+    const debugStep = debug.enabled ? debug.nextStep() : 0;
+    let debugIntended = null;
+    let debugSnapped = null;
+    let debugControlBox = null;
+    let debugTarget = null;
+    const toNorm = (pt) =>
+      bounds && bounds.width > 0 && bounds.height > 0 && pt
+        ? {
+            x: Math.round(((pt.x - bounds.x) * 1000) / bounds.width),
+            y: Math.round(((pt.y - bounds.y) * 1000) / bounds.height),
+          }
+        : null;
+    const saveClickDebugShot = async (filename, statusText, dipPt) => {
+      if (!debug.enabled || compositor) return;
+      try {
+        const phys =
+          process.platform === "win32" && dipPt
+            ? screen.dipToScreenPoint(dipPt)
+            : dipPt;
+        const shot = await grab("debug_shot", {
+          grid: currentGrid(),
+          command: request || memoryInput || "(command)",
+          status: statusText,
+          target: debugTarget || s?.target || "",
+          intended: debugIntended,
+          snapped: debugSnapped,
+          actual: toNorm(dipPt),
+          controlBox: debugControlBox,
+          dip: dipPt,
+          phys,
+        });
+        if (typeof shot === "string") debug.saveImage(filename, shot);
+      } catch {}
+    };
     const claim = (item) => {
       if (!modelBatches.has(steps) || claimed) return;
       claimed = attempts.claim(item ? { ...s, target: item.name } : s);
@@ -2034,6 +2105,22 @@ async function execute(steps, localOnly, resolveStep, expectedWindow) {
         const resolved = grid && resolveCell(grid, s.cell, s.pos);
         if (!resolved) throw Error("Invalid grid cell.");
         s = { ...s, x: resolved.x, y: resolved.y };
+        debug.log("grid_resolve", {
+          step: debugStep,
+          cell: s.cell,
+          pos: s.pos || "c",
+          x: resolved.x,
+          y: resolved.y,
+        });
+      }
+      debugTarget = s.target || null;
+      if (s.x != null && s.y != null) {
+        debugIntended = {
+          x: Math.round(s.x),
+          y: Math.round(s.y),
+          cell: s.cell ?? null,
+          pos: s.pos || "c",
+        };
       }
       if (
         process.platform === "win32" &&
@@ -2199,6 +2286,19 @@ async function execute(steps, localOnly, resolveStep, expectedWindow) {
         // shift it to a neighbouring control with a similar name.
         if (!(resolveStep && s.visualOnly)) s = await guard.aim(s);
         if (token !== epoch) throw Error("Cancelled");
+        if (
+          debugIntended &&
+          (Math.round(s.x) !== debugIntended.x ||
+            Math.round(s.y) !== debugIntended.y)
+        ) {
+          debugSnapped = { x: Math.round(s.x), y: Math.round(s.y) };
+        }
+        debug.log("aim", {
+          step: debugStep,
+          intended: debugIntended,
+          snapped: debugSnapped || { x: s.x, y: s.y },
+          target: s.target,
+        });
       }
       const pointerInput = a.includes("click") || a === "scroll";
       const scopedWheel =
@@ -2295,6 +2395,29 @@ async function execute(steps, localOnly, resolveStep, expectedWindow) {
       approved = !!before.reviewed;
       // The guard looked again and found the named control somewhere else.
       if (before.step) s = before.step;
+      if (before.target?.control) {
+        const c = before.target.control;
+        debug.log("guard_before", {
+          step: debugStep,
+          reviewed: approved,
+          pressed: !!before.pressed,
+          control: {
+            role: c.role,
+            name: c.name,
+            x: c.x,
+            y: c.y,
+            width: c.width,
+            height: c.height,
+          },
+        });
+      } else if (a.includes("click")) {
+        debug.log("guard_before", {
+          step: debugStep,
+          reviewed: approved,
+          pressed: !!before.pressed,
+          control: null,
+        });
+      }
       if (!a.includes("click")) claim();
       const verify = async () => {
         if (localOnly) return;
@@ -2304,6 +2427,19 @@ async function execute(steps, localOnly, resolveStep, expectedWindow) {
           index < steps.length - 1 || !!planProgress?.running,
         );
         if (feedback) result = [result, feedback].filter(Boolean).join(" ");
+        if (debug.enabled) {
+          debug.log("verify", {
+            step: debugStep,
+            unverified: guard.unverified,
+            unverifiedClick: guard.unverifiedClick,
+            feedback: feedback || "",
+          });
+          if (a.includes("click") && guard.observation?.frame)
+            debug.saveImage(
+              `04_after_step${debugStep}.jpg`,
+              guard.observation.frame,
+            );
+        }
       };
       if (tabAction) {
         const ensure = async () => {
@@ -2811,6 +2947,22 @@ async function execute(steps, localOnly, resolveStep, expectedWindow) {
             alignWindowsPointer(last, current, screen, driver.move, mode);
         }
         if (driver.pressing?.()) throw Error("Paused · You took control");
+        debug.log("click_send", {
+          step: debugStep,
+          action: a,
+          dip: last,
+          phys:
+            process.platform === "win32" ? screen.dipToScreenPoint(last) : last,
+          intended: debugIntended,
+          snapped: debugSnapped,
+          target: s.target,
+        });
+        if (debug.enabled)
+          await saveClickDebugShot(
+            `03_click_step${debugStep}.jpg`,
+            `CLICKING (${a})`,
+            last,
+          );
         claim(before.target?.control);
         inputSent = true;
         await driver.click(
@@ -2928,6 +3080,21 @@ async function execute(steps, localOnly, resolveStep, expectedWindow) {
       askNext = false;
       if (guard.unverified) break;
     } catch (error) {
+      debug.log("step_error", {
+        step: debugStep,
+        action: s?.action,
+        inputSent,
+        error: error?.message || String(error),
+        last,
+      });
+      if (debug.enabled && !inputSent && s?.action?.includes("click")) {
+        const cur = await cursor().catch(() => last);
+        await saveClickDebugShot(
+          `03_blocked_step${debugStep}.jpg`,
+          `BLOCKED: ${error?.message || "error"}`,
+          cur,
+        );
+      }
       if (claimed && token === epoch && !signal.aborted)
         attempts.unknown = true;
       if (home && !stoppedByPerson(error)) await putBack().catch(() => {});
@@ -3232,6 +3399,7 @@ function connect(voiceSession = false) {
     heard: (text) => {
       if (!voice || reviewing()) return;
       memoryInput = text;
+      debug.start(text, "voice");
       const words = latin(text).slice(-160);
       ui("heard", words);
       hub?.notify("heard", words);
@@ -3796,6 +3964,7 @@ function directOpen(text) {
   );
 }
 async function run(input, after) {
+  debug.start(input, after ? "chain" : "typed");
   if (process.platform === "win32") refreshApplications();
   if (
     !isWorkflow(input) &&
