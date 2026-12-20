@@ -2139,15 +2139,21 @@ async function execute(steps, localOnly, resolveStep, expectedWindow) {
               chosenCell = xyCell;
             }
           } else {
+            // Trust the explicit numbered cell badge as primary: models often
+            // emit single-monitor raw x,y on dual-screen frames (e.g. cell on
+            // Display 2 while raw x,y lands on Display 1). Keep rawXY as
+            // altPoint so UIA/OCR can still fall back to it if needed.
             s = {
               ...s,
+              x: resolved.x,
+              y: resolved.y,
               altPoint: {
-                x: resolved.x,
-                y: resolved.y,
-                cell: resolved.cell.id,
+                x: rawXY.x,
+                y: rawXY.y,
+                cell: xyCell?.id ?? null,
               },
             };
-            chosenCell = xyCell || resolved.cell;
+            chosenCell = resolved.cell;
           }
         } else {
           s = { ...s, x: resolved.x, y: resolved.y };

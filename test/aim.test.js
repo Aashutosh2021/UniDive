@@ -664,6 +664,66 @@ test("Guard.aim probes altPoint via OCR when primary point has no match", async 
   assert.equal(aimed.y, 250);
 });
 
+test("Guard.aim prefers a local OCR match on altPoint over a faraway global match on the first probe", async () => {
+  const guard = new Guard({
+    bounds: () => ({ x: 0, y: 0, width: 3456, height: 1080 }),
+    access: new Access(
+      {
+        snapshot: () => ({ window: "w1", controls: [] }),
+        press: () => false,
+        matches: () => true,
+      },
+      120,
+    ),
+    read: async () => "frame",
+    readText: async (_frame, _signal, pt) => {
+      if (pt.x < 500) {
+        // Wrong display: text exists far away at x=50, not near pt (x=250).
+        return {
+          width: 2880,
+          height: 900,
+          words: [
+            {
+              text: "Oggy",
+              confidence: 0.96,
+              flags: 2,
+              rect: { left: 100, top: 800, right: 180, bottom: 820 },
+            },
+          ],
+        };
+      }
+      // Correct display (Display 2): text is right at the probe point (x=625, y=233).
+      return {
+        width: 2880,
+        height: 900,
+        words: [
+          {
+            text: "Oggy",
+            confidence: 0.96,
+            flags: 2,
+            rect: { left: 1760, top: 200, right: 1840, bottom: 220 },
+          },
+        ],
+      };
+    },
+    patchMatches: () => true,
+    approve: async () => true,
+    showLabel: () => {},
+    delay: async () => {},
+  });
+  await guard.observe("frame");
+  const aimed = await guard.aim({
+    action: "click",
+    x: 250,
+    y: 283,
+    altPoint: { x: 625, y: 233, cell: 243 },
+    target: "Oggy",
+  });
+  assert.equal(aimed.ocrVerified, true);
+  assert.equal(aimed.x, 625);
+  assert.equal(aimed.y, 233);
+});
+
 test("Guard.after confirms OCR-verified and window-activating clicks while keeping retry protection", async () => {
   let active = "win1";
   const guard = new Guard({

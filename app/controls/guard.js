@@ -420,22 +420,38 @@ class Guard {
             ? [{ x: step.altPoint.x, y: step.altPoint.y }]
             : []),
         ];
+        const scanned = [];
+        // Pass 1: strictly local match near each probe point (cell first).
         for (const pt of probes) {
           const ocr = await this.readText(observation.frame, signal, pt);
           signal.throwIfAborted();
-          const ocrHit =
-            ocr &&
-            matchNearbyLabel(
-              ocr.words,
-              step.target,
-              pt,
-              bounds,
-              ocr.width,
-              ocr.height,
-              { allowGlobal: true },
-            );
-          if (ocrHit)
-            return { ...step, x: ocrHit.x, y: ocrHit.y, ocrVerified: true };
+          if (!ocr) continue;
+          scanned.push({ pt, ocr });
+          const localHit = matchNearbyLabel(
+            ocr.words,
+            step.target,
+            pt,
+            bounds,
+            ocr.width,
+            ocr.height,
+            { allowGlobal: false },
+          );
+          if (localHit)
+            return { ...step, x: localHit.x, y: localHit.y, ocrVerified: true };
+        }
+        // Pass 2: only if no probe matched locally, allow global fallback.
+        for (const { pt, ocr } of scanned) {
+          const globalHit = matchNearbyLabel(
+            ocr.words,
+            step.target,
+            pt,
+            bounds,
+            ocr.width,
+            ocr.height,
+            { allowGlobal: true },
+          );
+          if (globalHit)
+            return { ...step, x: globalHit.x, y: globalHit.y, ocrVerified: true };
         }
       } catch {}
     }
